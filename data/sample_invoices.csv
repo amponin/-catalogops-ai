@@ -1,0 +1,8 @@
+invoice_number,supplier_name,sku,quantity,unit_price,total,currency,due_date
+INV-1001,Acme Supplies,SAFE-001,10,79.99,799.90,EUR,2026-12-20
+INV-1002,Acme Supplies,SAFE-002,5,89.99,449.95,EUR,2026-12-21
+INV-1002,Acme Supplies,SAFE-004,2,45.00,90.00,EUR,2026-12-21
+INV-1003,Acme Supplies,SAFE-003,-3,12.50,-37.50,EUR,2026-12-22
+INV-1004,Acme Supplies,SAFE-006,4,39.99,120.00,EUR,2026-12-23
+INV-1005,,SAFE-008,1,29.99,29.99,EUR,2026-12-24
+INV-1006,Acme Supplies,SAFE-007,,15.00,0.00,ZZZ,not-a-date

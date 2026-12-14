@@ -1,8 +1,23 @@
 import os
 from typing import Dict, Optional
-from pydantic import BaseModel, Field
+
 import instructor
 from openai import OpenAI
+from pydantic import BaseModel, Field
+
+from services.agents.llm_client import generate_json, get_llm_mode
+
+# v3 agents call this provider-agnostic function instead of a vendor SDK.
+# The functions below remain as the v2-compatible legacy intake path.
+
+__all__ = [
+    "OperationalDraft",
+    "generate_json",
+    "get_ai_client",
+    "get_ai_mode",
+    "get_llm_mode",
+    "process_catalog_exception",
+]
 
 # 1. Define strict schemas for the AI's output to prevent text hallucinations
 class OperationalDraft(BaseModel):

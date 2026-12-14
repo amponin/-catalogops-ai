@@ -1,75 +1,200 @@
-# CatalogOps AI 🚀
+# CatalogOps AI — v3
 
-An enterprise-grade, human-in-the-loop AI operations desk designed to streamline supplier catalog ingestion, automatically flags exceptions, and generates contextual vendor communications at scale.
+A human-in-the-loop operations desk for supplier catalog and invoice
+exceptions. Deterministic rules detect problems, LLM agents explain them and
+propose 3–5 resolution options with evidence, and a human approves, edits,
+rejects or escalates every decision. Every state change is audited;
+repeated resolutions can become approved, versioned skills.
 
-## 💡 The Problem & Solution
-E-commerce supplier catalogs frequently arrive corrupted with missing metadata, duplicate SKUs, invalid price ranges, and formatting anomalies. This tool pairs deterministic data-validation pipelines with LLM-orchestrated reasoning to let operations managers audit thousands of catalog items in seconds.
+RAG is enabled in v3: Slice 5 ships SQLite FTS5 retrieval with metadata
+filters, and the retrieval eval checks 10 queries for expected-policy top-3
+recall.
 
-## 🛠️ System Architecture & AI Pattern
+## What the app does
+
+- **Intake:** upload catalog or invoice CSVs (or load the bundled demo files).
+  Sources are registered with filename, hash, row count and timestamp.
+- **Deterministic validation:** Pandas rules emit structured exceptions; every
+  exception becomes a case in `OPEN` state.
+- **Case inbox:** filter by status, severity and rule; inspect evidence,
+  retrieved policy snippets, agent proposals, supplier drafts and the full
+  audit trail.
+- **Agent proposals:** Catalog and Invoice agents return schema-validated JSON
+  with diagnosis, confidence, impact and 3–5 options. A rule-based fallback
+  runs when the provider is unavailable or returns invalid JSON.
+- **Governance:** a code-owned risk router enforces safe / review / restricted
+  / forbidden tiers. Restricted actions need explicit approval plus a reason.
+  Forbidden actions are not implemented.
+- **Drafting:** the SupplierComms flow creates copy/export-only drafts. Nothing
+  is sent automatically.
+- **Knowledge:** policy/playbook/supplier notes are searched with FTS5 plus
+  metadata filters, returning citable snippets.
+- **Skills:** resolved cases with the same rule and approved action are
+  clustered. At 5 or more, Ops Analyst proposes a skill; approval versions it
+  and later case matching increments its hit counter.
+- **Metrics:** cases opened/closed, median time-to-close, approval/edit/rejection
+  rates, top exception types, fallback rate, skill hits and rule precision/recall.
+
+## Safety invariants
+
+- No automatic email/message sending, payment execution or external writes.
+- The LLM never writes to the database. It proposes JSON; code validates and
+  applies approved actions.
+- Deterministic rules decide whether an exception exists.
+- Every state change writes an append-only `audit_events` row.
+- Every LLM call has a deterministic fallback.
+- Unknown actions are treated as forbidden by the risk router.
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[Catalog ingestion request] --> B{Circuit breaker:<br/>LLM endpoint healthy?}
-    B -->|Healthy| C[LLM structured extraction]
-    B -->|Degraded| D[Local template fallback<br/>zero-latency, deterministic]
-    C --> E[Pydantic v2<br/>strict validation contract]
-    D --> E
-    E -->|Valid| F[(Catalog database)]
-    E -->|Invalid / ambiguous| G[Human-in-the-loop<br/>review queue]
-    G --> F
+    A[Catalog or invoice CSV] --> B[Source registry]
+    B --> C[Deterministic validation]
+    C --> D[Exceptions -> cases]
+    D --> E[Case inbox]
+    E --> F[Retrieval: FTS5 top 3 snippets]
+    F --> G[Agent run: schema-validated proposals]
+    G --> H[Risk router: safe/review/restricted/forbidden]
+    H --> I[Human approve/edit/reject/escalate]
+    I --> J[Code applies approved action]
+    J --> K[(SQLite / SQLAlchemy DB)]
+    K --> L[Audit trail + metrics]
+    D --> M[Repeated resolutions -> Ops Analyst]
+    M --> N[Skill proposal -> human approval -> version]
 ```
-### Key Engineering Features
-* **Human-in-the-Loop Orchestration:** Combines strict backend constraints with LLMs, ensuring no automated communication is dispatched without internal operator approval.
-* **Deterministic Exception Filter:** Leverages an optimized Pandas data processing layer to execute lightning-fast validation passes on massive datasets before piping contextual exceptions to the AI layer.
-* **Production AI Architecture:** Architected using a clean service-oriented module layout (`services/ai_assistant.py`), cleanly isolating the core application logic from the LLM endpoint provider layer.
-* **Resilient Fallback Handling:** Engineered with a specialized failover layer ensuring consistent operational desktop uptime even during third-party LLM service degradation or API rate-limiting thresholds.
 
-## 🧰 Tech Stack
-* **Core Systems:** Python, Pandas, Streamlit UI
-* **Testing & Quality:** Pytest (Unit testing data-validation rules)
-* **Architecture:** Service-Oriented Architecture (SOA), Asynchronous State Management
+## Tech stack
 
-## 📂 Project Structure
+- Python 3.11, Streamlit, Pandas
+- SQLAlchemy 2.0 + SQLite for the demo; `DATABASE_URL` supports Postgres
+- Pydantic v2 response contracts
+- OpenAI-compatible client with configurable provider
+- Pytest
+
+## Project structure
+
 ```text
 catalogops-ai/
-├── app.py                  # Main Streamlit Operational Dashboard
-├── README.md               # System Documentation
-├── DECISIONS.md            # Architecture & Engineering Log
-├── requirements.txt        # System Dependencies
+├── app.py
+├── ui/pages/                 # Streamlit pages
 ├── services/
-│   ├── ai_assistant.py     # LLM Prompts & Contextual Drafting Layer
-│   ├── validation_rules.py # Deterministic Data Audit Logic
-│   └── validator.py        # Pipeline Ingestion Engine
-└── tests/
-    └── test_validator.py   # Automated Regression Testing
+│   ├── ingestion/            # source registry, catalog + invoice pipelines
+│   ├── validation/           # deterministic catalog + invoice rules
+│   ├── cases/                # case repository, transitions, notes
+│   ├── agents/               # LLM client, catalog/invoice/supplier/ops agents
+│   ├── governance/           # risk router, approval service, action guard
+│   ├── retrieval/            # knowledge docs, FTS5 + LIKE fallback
+│   ├── audit/                # append-only audit writer
+│   ├── drafts/               # supplier draft generation/cache
+│   ├── skills/               # clustering, proposals, approval, hit counts
+│   ├── metrics/              # dashboard metrics + labelled rule eval
+│   ├── db/                   # SQLAlchemy models, engine/session helpers
+│   ├── ai_assistant.py       # legacy v2 compatibility path + generate_json
+│   └── validator.py          # v2-compatible validation shim
+├── data/
+│   ├── sample_supplier_catalog.csv
+│   ├── sample_invoices.csv
+│   ├── knowledge_docs.csv
+│   └── eval/catalog_rule_expectations.csv
+├── tests/
+├── AGENTS.md  SPEC.md  DECISIONS.md  SKILLS.md  MEMORY.md
+├── DEMO.md  DEPLOY.md  README.md
+└── requirements.txt
 ```
 
-## 📈 System Limitations & Future Roadmaps
-* **State Management:** Currently utilizing Streamlit session state; migration to a distributed state layer (Redis/PostgreSQL) is planned for multi-operator environments.
-* **Async Scaling:** Moving the file ingestion framework toward a background processing worker queue to scale past massive chunk boundaries seamlessly.
+## Setup
 
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+streamlit run app.py
+```
 
+The app works without an API key: agents use the deterministic fallback and
+the full demo flow remains available.
+
+### LLM configuration
+
+Set provider values in `.env` or the process environment:
+
+```dotenv
+# DeepSeek (default provider)
+LLM_PROVIDER=deepseek
+DEEPSEEK_API_KEY=your-key
+LLM_MODEL=deepseek-chat
+
+# OpenAI alternative
+# LLM_PROVIDER=openai
+# OPENAI_API_KEY=your-key
+# LLM_MODEL=gpt-4o-mini
+
+# Generic OpenAI-compatible endpoint
+# LLM_PROVIDER=generic
+# LLM_API_KEY=your-key
+# LLM_BASE_URL=https://your-endpoint/v1
+# LLM_MODEL=your-model
+```
+
+Optional: `DATABASE_URL` (default `sqlite:///data/catalogops.db`),
+`LLM_TEMPERATURE`, `LLM_MAX_TOKENS`.
 
 ## Demo
 
-[Open the live demo](https://myd65hutt9yzrhalht8ob2.streamlit.app/)
+See [`DEMO.md`](DEMO.md) for a 90-second walkthrough.
 
-## Screenshots
+Quick path:
 
-### Dashboard
+1. **Data intake** → `Load demo catalog` (9 products, 9 cases).
+2. **Invoice intake** → `Load demo invoices` (7 lines, 8 cases).
+3. **Knowledge** → `Load demo knowledge` (10 policy/playbook/note docs).
+4. **Case inbox** → select a case → `Analyze with ... agent`.
+5. Review retrieved snippets and proposals; approve a restricted action after
+   editing the payload and adding a reason.
+6. **Generate supplier draft**; review/download in **Supplier drafts**.
+7. **Metrics** → check counts, rates, fallback rate and rule eval.
+8. **Skills** → after 5 resolved cases with the same rule + action, propose,
+   approve and version a skill.
 
-![CatalogOps AI dashboard](screenshots/dashboard.png)
+## Tests and evaluation
 
-### Exception review
-
-![Exception review panel](screenshots/exception-review.png)
-![Exception review panel](screenshots/exception-review0.png)
-![Exception review panel](screenshots/exception-review-operatornote.png)
-
-### Saved review
-![Exception review panel](screenshots/saved-review.png)
-### Exports
-
-![Export reports](screenshots/exports.png)
-
+```bash
+.venv/bin/python -m pytest -q
 ```
+
+Current suite: **59 tests passing**.
+
+Coverage includes:
+
+- v2 compatibility validation tests
+- source registration, exception persistence and case creation
+- legal/illegal case transitions, notes and audit trail
+- agent schema validation, caching, invalid output and fallback
+- risk routing, approval gating, edited payloads and code-applied actions
+- FTS5 retrieval with metadata filters and 10-query top-3 retrieval eval
+- invoice rules, Invoice agent and approved invoice corrections
+- supplier draft fallback, caching and no-send guarantee
+- skill clustering, proposal, approval, versioning and hit counts
+- metrics and a labelled catalog rule eval (precision/recall/F1)
+
+The rule eval currently scores **1.0 precision / 1.0 recall** on the 9 labelled
+demo exceptions.
+
+## Deployment
+
+See [`DEPLOY.md`](DEPLOY.md) for local and Streamlit Community Cloud steps.
+The demo database is SQLite; Streamlit Cloud storage is ephemeral, so use a
+Postgres `DATABASE_URL` for durable state. No credentials for email or payments
+exist because those actions are intentionally not implemented.
+
+## Current limitations
+
+- Single local operator; no authentication or multi-tenant workspace.
+- SQLite FTS5 is SQLite-only; non-SQLite databases use LIKE retrieval.
+- No real outbound messaging or payment execution, by design.
+- The 30-case labelled agent eval from `SPEC.md` §10 is still future work; the
+  current suite covers mocked agent tests and a 9-label rule eval.
+- The **Data intake** page keeps the v2 session-state exception review for
+  compatibility; the v3 **Case inbox** is the primary workflow.

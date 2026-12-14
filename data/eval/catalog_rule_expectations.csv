@@ -1,0 +1,10 @@
+row_index,rule_id
+1,catalog.missing_name
+2,catalog.duplicate_sku
+2,catalog.invalid_price
+3,catalog.duplicate_sku
+4,catalog.invalid_price
+5,catalog.missing_category
+5,catalog.missing_supplier_email
+6,catalog.invalid_stock
+7,catalog.invalid_supplier_email
