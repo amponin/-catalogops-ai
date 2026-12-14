@@ -4,8 +4,20 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from services.agents import get_llm_mode
-from services.db import init_db
-from ui.pages import cases, drafts, intake, invoices, knowledge, metrics, skills
+from services.auth import can, ensure_bootstrap_admin
+from services.db import init_db, session_scope
+from ui.auth import get_current_user, sign_out
+from ui.pages import (
+    admin,
+    cases,
+    drafts,
+    intake,
+    invoices,
+    knowledge,
+    login,
+    metrics,
+    skills,
+)
 
 load_dotenv()
 
@@ -31,6 +43,14 @@ st.set_page_config(
 
 init_db()
 
+with session_scope() as session:
+    ensure_bootstrap_admin(session)
+    user = get_current_user(session)
+
+if user is None:
+    login.render()
+    st.stop()
+
 st.title("CatalogOps AI")
 st.subheader("Human-in-the-loop catalog & order operations desk")
 
@@ -49,6 +69,16 @@ PAGES = {
     "Skills": skills.render,
     "Metrics": metrics.render,
 }
+if can(user, "user.manage"):
+    PAGES["Users"] = admin.render
 
 selected_page = st.sidebar.radio("Workspace", list(PAGES))
-PAGES[selected_page]()
+
+st.sidebar.divider()
+st.sidebar.caption(f"Signed in as {user.display_name}")
+st.sidebar.caption(f"{user.email} · {user.role}")
+if st.sidebar.button("Sign out"):
+    sign_out()
+    st.rerun()
+
+PAGES[selected_page](user)

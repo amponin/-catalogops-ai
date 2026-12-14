@@ -19,7 +19,7 @@ def test_empty_metrics_are_safe(session):
     assert metrics["fallback_rate"] == 0.0
 
 
-def test_metrics_track_cases_approvals_and_fallbacks(session):
+def test_metrics_track_cases_approvals_and_fallbacks(session, operator):
     ingest_catalog(session, load_demo_catalog(), filename="demo.csv")
     session.commit()
     view = list_case_views(session)[0]
@@ -37,17 +37,20 @@ def test_metrics_track_cases_approvals_and_fallbacks(session):
         proposal_id=note.id,
         decision="APPROVED",
         rationale="Logged the finding",
+        actor=operator,
     )
     transition_case(
         session,
         case_id=view.case.id,
         new_status="RESOLVED",
+        actor_id=operator.email,
         reason="Done",
     )
     generate_supplier_draft(
         session,
         case_id=view.case.id,
         generate=broken_generate,
+        actor_id=operator.email,
     )
     session.commit()
 

@@ -8,6 +8,7 @@ import streamlit as st
 
 from services.agents import agent_for_case
 from services.agents.repository import get_latest_agent_run, get_run_proposals
+from services.auth import can, permission_for_risk
 from services.cases import (
     ALLOWED_TRANSITIONS,
     InvalidTransition,
@@ -18,6 +19,7 @@ from services.cases import (
     transition_case,
 )
 from services.db import session_scope
+from services.db.models import User
 from services.drafts import generate_supplier_draft, get_latest_draft
 from services.governance import (
     ActionRejected,
@@ -42,7 +44,7 @@ def _set_flash(message: str) -> None:
     st.session_state["case_flash"] = message
 
 
-def render() -> None:
+def render(user: User) -> None:
     """Render the case inbox and the selected case detail."""
     st.markdown("### Case inbox")
 
@@ -182,6 +184,7 @@ def render() -> None:
                         session,
                         case_id=view.case.id,
                         new_status=new_status,
+                        actor_id=user.email,
                         reason=transition_reason,
                     )
                     _set_flash(
@@ -206,6 +209,7 @@ def render() -> None:
                         session,
                         case_id=view.case.id,
                         note=note,
+                        actor_id=user.email,
                     )
                     _set_flash(f"Note added to case #{view.case.id}.")
                     changed = True
@@ -234,6 +238,7 @@ def render() -> None:
                         session,
                         case_id=view.case.id,
                         new_status="AGENT_REVIEW",
+                        actor_id=user.email,
                         reason="Agent analysis started",
                     )
                 agent_for_case(view).analyze(
@@ -247,6 +252,7 @@ def render() -> None:
                         session,
                         case_id=view.case.id,
                         new_status="WAITING_HUMAN",
+                        actor_id=user.email,
                         reason="Proposals ready for review",
                     )
                 _set_flash(f"Agent analysis ready for case #{view.case.id}.")
@@ -304,6 +310,22 @@ def render() -> None:
                         "Decision reason",
                         key=f"approval_reason_{proposal.id}",
                     )
+                    permission = permission_for_risk(risk)
+                    can_approve = (
+                        permission is not None and can(user, permission)
+                    )
+                    if not can_approve:
+                        if risk == "forbidden":
+                            st.caption("Forbidden actions cannot be approved.")
+                        elif risk == "restricted":
+                            st.caption(
+                                "A reviewer or administrator must approve "
+                                "this restricted action."
+                            )
+                        else:
+                            st.caption(
+                                "Your role cannot approve this action."
+                            )
                     action_columns = st.columns(2)
 
                     with action_columns[0]:
@@ -311,6 +333,7 @@ def render() -> None:
                             "Approve & apply",
                             key=f"approve_{proposal.id}",
                             type="primary",
+                            disabled=not can_approve,
                         ):
                             try:
                                 edited_payload = json.loads(payload_text)
@@ -320,6 +343,7 @@ def render() -> None:
                                     decision="APPROVED",
                                     rationale=rationale,
                                     edited_payload=edited_payload,
+                                    actor=user,
                                 )
                                 _set_flash(
                                     f"Proposal applied to case "
@@ -340,6 +364,7 @@ def render() -> None:
                                     proposal_id=proposal.id,
                                     decision="REJECTED",
                                     rationale=rationale,
+                                    actor=user,
                                 )
                                 _set_flash(
                                     f"Proposal rejected on case "
@@ -360,6 +385,7 @@ def render() -> None:
                     session,
                     case_id=view.case.id,
                     retrieved=retrieved,
+                    actor_id=user.email,
                 )
                 _set_flash(f"Supplier draft created for case #{view.case.id}.")
                 changed = True

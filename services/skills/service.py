@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from services.agents.ops_analyst import OpsAnalystAgent
 from services.agents.skill_schema import SkillProposalOutput
 from services.audit.repository import record_event
+from services.auth.service import require_permission
 from services.cases.case_repository import CaseView, get_case_view
 from services.db.models import (
     Approval,
@@ -18,6 +19,7 @@ from services.db.models import (
     ExceptionRecord,
     Proposal,
     Skill,
+    User,
     utcnow,
 )
 from services.governance.risk_router import effective_risk
@@ -166,8 +168,10 @@ def approve_skill(
     session: Session,
     *,
     skill_id: int,
-    approver_id: str = "operator",
+    actor: User,
 ) -> Skill:
+    require_permission(actor, "skill.approve")
+    approver_id = actor.email
     skill = session.get(Skill, skill_id)
     if skill is None:
         raise ValueError(f"Skill {skill_id} not found")
@@ -195,6 +199,7 @@ def approve_skill(
             "skill_id": skill.id,
             "name": skill.name,
             "version": skill.version,
+            "approver_role": actor.role,
         },
     )
     session.flush()
@@ -205,8 +210,10 @@ def reject_skill(
     session: Session,
     *,
     skill_id: int,
-    approver_id: str = "operator",
+    actor: User,
 ) -> Skill:
+    require_permission(actor, "skill.reject")
+    approver_id = actor.email
     skill = session.get(Skill, skill_id)
     if skill is None:
         raise ValueError(f"Skill {skill_id} not found")
@@ -217,7 +224,11 @@ def reject_skill(
         event_type="skill.rejected",
         actor_type="human",
         actor_id=approver_id,
-        payload={"skill_id": skill.id, "name": skill.name},
+        payload={
+            "skill_id": skill.id,
+            "name": skill.name,
+            "approver_role": actor.role,
+        },
     )
     session.flush()
     return skill

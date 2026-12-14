@@ -4,10 +4,11 @@ import pandas as pd
 import streamlit as st
 
 from services.db import session_scope
+from services.db.models import User
 from services.drafts import list_drafts
 
 
-def render() -> None:
+def render(_user: User) -> None:
     st.markdown("### Supplier drafts")
     st.caption(
         "Drafts are stored for review only. CatalogOps never sends them."

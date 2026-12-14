@@ -14,6 +14,7 @@ from services.db.models import (
     Skill,
     Source,
     SupplierDraft,
+    User,
 )
 from services.db.session import (
     create_db_engine,
@@ -37,6 +38,7 @@ __all__ = [
     "Skill",
     "Source",
     "SupplierDraft",
+    "User",
     "create_db_engine",
     "get_engine",
     "get_session_factory",

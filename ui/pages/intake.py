@@ -9,6 +9,7 @@ from pandas.errors import EmptyDataError
 from services.ai_assistant import process_catalog_exception
 from services.data_loader import load_catalog, load_demo_catalog
 from services.db import init_db, session_scope
+from services.db.models import User
 from services.exporter import dataframe_to_csv_bytes
 from services.ingestion import ingest_catalog
 
@@ -56,7 +57,7 @@ def save_exception_review(
     ).isoformat(timespec="seconds")
 
 
-def render() -> None:
+def render(_user: User) -> None:
     """Render catalog intake and the v2 session-state review."""
     st.markdown("### Load a catalog")
 

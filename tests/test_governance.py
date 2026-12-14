@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from services.agents import CatalogAgent
+from services.auth import PermissionDenied
 from services.cases import list_case_views
 from services.data_loader import load_demo_catalog
 from services.db.models import CatalogItem, Proposal
@@ -78,7 +79,7 @@ def test_forbidden_action_is_rejected(session):
         apply_proposal(session, proposal=proposal, approval=None)
 
 
-def test_approved_correction_updates_catalog_item(session):
+def test_approved_correction_updates_catalog_item(session, reviewer):
     case = _missing_name_case(session)
     proposals = _fallback_proposals(session, case)
     proposal = next(
@@ -95,6 +96,7 @@ def test_approved_correction_updates_catalog_item(session):
             "field": "name",
             "value": "Steel Toe Safety Boot",
         },
+        actor=reviewer,
     )
     session.commit()
 
@@ -108,7 +110,7 @@ def test_approved_correction_updates_catalog_item(session):
     assert case.status == "IN_PROGRESS"
 
 
-def test_restricted_approval_requires_reason(session):
+def test_restricted_approval_requires_reason(session, reviewer):
     case = _missing_name_case(session)
     proposals = _fallback_proposals(session, case)
     proposal = next(
@@ -126,11 +128,12 @@ def test_restricted_approval_requires_reason(session):
                 "field": "name",
                 "value": "Name",
             },
+            actor=reviewer,
         )
     session.rollback()
 
 
-def test_rejection_does_not_apply_action(session):
+def test_rejection_does_not_apply_action(session, operator):
     case = _missing_name_case(session)
     proposals = _fallback_proposals(session, case)
     proposal = next(
@@ -142,6 +145,7 @@ def test_rejection_does_not_apply_action(session):
         proposal_id=proposal.id,
         decision="REJECTED",
         rationale="Not needed",
+        actor=operator,
     )
     session.commit()
 
@@ -150,7 +154,7 @@ def test_rejection_does_not_apply_action(session):
     assert proposal.status == "REJECTED"
 
 
-def test_failed_action_does_not_leave_an_approval(session):
+def test_failed_action_does_not_leave_an_approval(session, reviewer):
     case = _missing_name_case(session)
     proposals = _fallback_proposals(session, case)
     proposal = next(
@@ -168,13 +172,14 @@ def test_failed_action_does_not_leave_an_approval(session):
                 "field": "name",
                 "value": "Name",
             },
+            actor=reviewer,
         )
 
     assert proposal.status == "PROPOSED"
     assert get_approval_for_proposal(session, proposal.id) is None
 
 
-def test_proposal_cannot_be_decided_twice(session):
+def test_proposal_cannot_be_decided_twice(session, operator):
     case = _missing_name_case(session)
     proposals = _fallback_proposals(session, case)
     proposal = next(p for p in proposals if p.action_type == "add_note")
@@ -184,6 +189,7 @@ def test_proposal_cannot_be_decided_twice(session):
         proposal_id=proposal.id,
         decision="REJECTED",
         rationale="No",
+        actor=operator,
     )
     session.commit()
 
@@ -193,4 +199,27 @@ def test_proposal_cannot_be_decided_twice(session):
             proposal_id=proposal.id,
             decision="APPROVED",
             rationale="Changed my mind",
+            actor=operator,
+        )
+
+
+def test_operator_cannot_approve_restricted_action(session, operator):
+    case = _missing_name_case(session)
+    proposals = _fallback_proposals(session, case)
+    proposal = next(
+        p for p in proposals if p.action_type == "update_catalog_field"
+    )
+
+    with pytest.raises(PermissionDenied, match="restricted"):
+        record_approval(
+            session,
+            proposal_id=proposal.id,
+            decision="APPROVED",
+            rationale="Operator tried to edit the catalog",
+            edited_payload={
+                "entity_id": "SAFE-002",
+                "field": "name",
+                "value": "Name",
+            },
+            actor=operator,
         )

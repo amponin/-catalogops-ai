@@ -32,6 +32,7 @@ def generate_supplier_draft(
     case_id: int,
     retrieved: list[dict[str, Any]] | None = None,
     generate: GenerateDraftFn | None = None,
+    actor_id: str = "operator",
 ) -> SupplierDraft:
     """Generate or reuse a case draft. The application never sends it."""
     view = get_case_view(session, case_id)
@@ -63,6 +64,7 @@ def generate_supplier_draft(
         input_hash=input_hash,
         output=output,
         used_fallback=used_fallback,
+        actor_id=actor_id,
     )
 
 
@@ -127,6 +129,7 @@ def _save_draft(
     input_hash: str,
     output: SupplierDraftOutput,
     used_fallback: bool,
+    actor_id: str,
 ) -> SupplierDraft:
     draft = SupplierDraft(
         case_id=view.case.id,
@@ -143,6 +146,8 @@ def _save_draft(
         session,
         event_type="draft.created",
         case_id=view.case.id,
+        actor_type="human",
+        actor_id=actor_id,
         payload={
             "draft_id": draft.id,
             "used_fallback": used_fallback,

@@ -124,6 +124,12 @@ One per session; each ends with tests + memory update.
   approval/edit rates).**
 - **S10 README rewrite, 90-second demo script, deploy.**
 
+### Post-v3 extensions
+
+- **S11 Auth & RBAC:** local login, `OPERATOR` / `REVIEWER` / `ADMIN` roles,
+  admin user management, service-layer permission checks. Restricted proposal
+  approvals and skill approvals are reviewer/admin-only. OIDC/SSO is a follow-up.
+
 ## 10. Evaluation
 
 - Unit tests per rule (pytest).

@@ -82,6 +82,15 @@ Decision: `services/validator.py` and the legacy v2 intake draft path remain as
 compatibility shims while the v3 case/agent flow is primary. Why: preserve v2
 tests and existing behavior during the revamp.
 
+### D-018 Local auth + RBAC for S11 | 2026-12-14 | Accepted
+Decision: add local password authentication with three roles (`OPERATOR`,
+`REVIEWER`, `ADMIN`). The first user becomes an administrator; admins manage
+users. Restricted proposal approvals and skill approvals require `REVIEWER` or
+`ADMIN`. Permissions are enforced in the service layer, not only in the UI.
+Local auth is the demo/deployment baseline; OIDC/SSO remains the production
+follow-up. Why: prevent anonymous access and enforce separation of duties
+without blocking the demo on an external identity provider.
+
 ## Superseded v2 decisions (kept for history)
 
 ### v2-1 Domain focus | Status: Superseded by SPEC v3 positioning

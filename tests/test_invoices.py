@@ -76,7 +76,7 @@ def test_invoice_agent_uses_invoice_fallback(session):
     assert any(proposal.risk_tier == "safe" for proposal in proposals)
 
 
-def test_approved_duplicate_mark_updates_invoice(session):
+def test_approved_duplicate_mark_updates_invoice(session, reviewer):
     ingest_invoices(
         session,
         load_demo_invoices(),
@@ -110,6 +110,7 @@ def test_approved_duplicate_mark_updates_invoice(session):
         decision="APPROVED",
         rationale="Supplier confirmed this line is duplicated",
         edited_payload={"entity_id": "INV-1002"},
+        actor=reviewer,
     )
     session.commit()
 
@@ -122,7 +123,7 @@ def test_approved_duplicate_mark_updates_invoice(session):
     assert invoice.status == "DUPLICATE"
 
 
-def test_approved_invoice_correction_updates_value(session):
+def test_approved_invoice_correction_updates_value(session, reviewer):
     ingest_invoices(
         session,
         load_demo_invoices(),
@@ -159,6 +160,7 @@ def test_approved_invoice_correction_updates_value(session):
             "field": "total",
             "value": 159.96,
         },
+        actor=reviewer,
     )
     session.commit()
 

@@ -11,9 +11,10 @@ streamlit run app.py
 ```
 
 Open the URL Streamlit prints (usually `http://localhost:8501`). The app
-creates `data/catalogops.db` on first start. No LLM key is required; without
-one the UI shows the fallback badge and all agent flows use deterministic
-templates.
+creates `data/catalogops.db` on first start. On first login, create the first
+administrator (or set the optional bootstrap variables below). No LLM key is
+required; without one the UI shows the fallback badge and all agent flows use
+deterministic templates.
 
 ## Streamlit Community Cloud
 
@@ -28,11 +29,16 @@ templates.
    LLM_PROVIDER = "deepseek"
    DEEPSEEK_API_KEY = "your-key"
    LLM_MODEL = "deepseek-chat"
+
+   # Optional first-run admin; remove after first login.
+   CATALOPS_BOOTSTRAP_ADMIN_EMAIL = "admin@example.com"
+   CATALOPS_BOOTSTRAP_ADMIN_PASSWORD = "change-me-now"
+   CATALOPS_BOOTSTRAP_ADMIN_NAME = "Administrator"
    ```
 
    Leave `DEEPSEEK_API_KEY` empty to run the deterministic fallback demo.
 4. Deploy. Confirm the app header shows either `Production Mode` or
-   `Failover Activated`.
+   `Failover Activated`, and sign in as the bootstrap administrator.
 
 ### Persistent database on Streamlit Cloud
 
@@ -61,19 +67,28 @@ the LIKE search path on Postgres.
 | `LLM_TEMPERATURE` | Sampling temperature | `0.1` |
 | `LLM_MAX_TOKENS` | Output token cap | `1200` |
 | `DATABASE_URL` | SQLAlchemy URL | `sqlite:///data/catalogops.db` |
+| `CATALOPS_BOOTSTRAP_ADMIN_EMAIL` | First-run admin email | unset |
+| `CATALOPS_BOOTSTRAP_ADMIN_PASSWORD` | First-run admin password | unset |
+| `CATALOPS_BOOTSTRAP_ADMIN_NAME` | First-run admin display name | `Administrator` |
 
 ## Post-deploy smoke test
 
-1. Open the app; confirm no exception banner and the AI mode badge.
+1. Open the app; sign in with the bootstrap administrator (or create the first
+   admin), then confirm no exception banner and the AI mode badge.
 2. **Data intake** → `Load demo catalog` → open **Case inbox** and confirm
    cases exist.
 3. **Case inbox** → `Analyze with Catalog agent` → confirm proposals and
    retrieved snippets render.
-4. Approve a safe proposal and confirm the audit trail updates.
+4. Approve a safe proposal and confirm the audit trail updates. As an operator,
+   confirm restricted approval is disabled; as a reviewer/admin, confirm it is
+   available.
 5. **Metrics** → confirm the rule eval reads 100% precision and recall.
 
 ## Operational notes
 
+- Local auth is a demo/deployment baseline; move to OIDC/SSO before real data.
+  On ephemeral SQLite deployments, create the bootstrap admin again after each
+  restart, or use Postgres for durable users.
 - No email, messaging or payment integration exists; there are no outbound
   credentials to configure.
 - Audit events are append-only at the ORM layer; do not bypass the application

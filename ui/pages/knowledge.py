@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from services.db import session_scope
+from services.db.models import User
 from services.retrieval import (
     add_knowledge_doc,
     count_documents,
@@ -13,7 +14,7 @@ from services.retrieval import (
 )
 
 
-def render() -> None:
+def render(_user: User) -> None:
     st.markdown("### Knowledge base")
 
     flash = st.session_state.pop("knowledge_flash", None)

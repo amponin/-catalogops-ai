@@ -6,6 +6,7 @@ from pandas.errors import EmptyDataError
 
 from services.data_loader import load_demo_invoices, load_invoices
 from services.db import session_scope
+from services.db.models import User
 from services.exporter import dataframe_to_csv_bytes
 from services.ingestion import ingest_invoices
 
@@ -26,7 +27,7 @@ def load_new_invoices(
     st.session_state["invoice_exceptions"] = result.exceptions
 
 
-def render() -> None:
+def render(_user: User) -> None:
     st.markdown("### Invoice intake")
 
     columns = st.columns(2)

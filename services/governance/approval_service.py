@@ -8,9 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.audit.repository import record_event
+from services.auth.service import permission_for_risk, require_permission
 from services.cases.case_service import transition_case
-from services.db.models import Approval, Case, Proposal
-from services.governance.action_guard import apply_proposal
+from services.db.models import Approval, Case, Proposal, User
+from services.governance.action_guard import ActionRejected, apply_proposal
+from services.governance.risk_router import effective_risk
 
 DECISIONS = {"APPROVED", "REJECTED"}
 
@@ -21,8 +23,8 @@ def record_approval(
     proposal_id: int,
     decision: str,
     rationale: str,
+    actor: User,
     edited_payload: dict[str, Any] | None = None,
-    approver_id: str = "operator",
 ) -> tuple[Approval, dict[str, Any] | None]:
     """Persist a decision and apply the action when approved."""
     decision = decision.strip().upper()
@@ -33,10 +35,24 @@ def record_approval(
     if proposal is None:
         raise ValueError(f"Proposal {proposal_id} not found")
 
+    if decision == "APPROVED":
+        risk = effective_risk(proposal.action_type)
+        if risk == "forbidden":
+            raise ActionRejected(
+                f"Action '{proposal.action_type}' is forbidden"
+            )
+        permission = permission_for_risk(risk)
+        if permission is None:
+            raise ActionRejected("This action cannot be approved")
+        require_permission(actor, permission)
+    else:
+        require_permission(actor, "case.edit")
+
     existing = get_approval_for_proposal(session, proposal_id)
     if existing is not None:
         raise ValueError("This proposal already has a decision")
 
+    approver_id = actor.email
     with session.begin_nested():
         approval = Approval(
             proposal_id=proposal_id,
@@ -72,6 +88,7 @@ def record_approval(
                 "proposal_id": proposal.id,
                 "decision": decision,
                 "action": proposal.action_type,
+                "approver_role": actor.role,
                 "rationale": rationale,
                 "edited_payload": edited_payload,
             },

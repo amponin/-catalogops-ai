@@ -5,7 +5,9 @@ import json
 import pandas as pd
 import streamlit as st
 
+from services.auth import can
 from services.db import session_scope
+from services.db.models import User
 from services.skills import (
     approve_skill,
     find_skill_candidates,
@@ -15,7 +17,7 @@ from services.skills import (
 )
 
 
-def render() -> None:
+def render(user: User) -> None:
     st.markdown("### Skills")
     st.caption(
         "Skills are reusable resolution patterns. Proposals never apply "
@@ -124,28 +126,50 @@ def render() -> None:
                 st.json(skill.examples_json)
 
             if skill.status == "PROPOSED":
+                can_decide = can(user, "skill.approve")
+                if not can_decide:
+                    st.caption(
+                        "A reviewer or administrator must approve or reject "
+                        "skill proposals."
+                    )
                 columns = st.columns(2)
                 with columns[0]:
                     if st.button(
                         "Approve skill",
                         key=f"skill_approve_{skill.id}",
                         type="primary",
+                        disabled=not can_decide,
                     ):
-                        approve_skill(session, skill_id=skill.id)
-                        st.session_state["skill_flash"] = (
-                            f"Approved '{skill.name}' v{skill.version}."
-                        )
-                        changed = True
+                        try:
+                            approve_skill(
+                                session,
+                                skill_id=skill.id,
+                                actor=user,
+                            )
+                            st.session_state["skill_flash"] = (
+                                f"Approved '{skill.name}' v{skill.version}."
+                            )
+                            changed = True
+                        except ValueError as exc:
+                            st.error(str(exc))
                 with columns[1]:
                     if st.button(
                         "Reject skill",
                         key=f"skill_reject_{skill.id}",
+                        disabled=not can_decide,
                     ):
-                        reject_skill(session, skill_id=skill.id)
-                        st.session_state["skill_flash"] = (
-                            f"Rejected '{skill.name}'."
-                        )
-                        changed = True
+                        try:
+                            reject_skill(
+                                session,
+                                skill_id=skill.id,
+                                actor=user,
+                            )
+                            st.session_state["skill_flash"] = (
+                                f"Rejected '{skill.name}'."
+                            )
+                            changed = True
+                        except ValueError as exc:
+                            st.error(str(exc))
 
     if changed:
         st.rerun()

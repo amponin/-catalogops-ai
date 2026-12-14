@@ -4,10 +4,11 @@ import pandas as pd
 import streamlit as st
 
 from services.db import session_scope
+from services.db.models import User
 from services.metrics import evaluate_catalog_rules, get_metrics
 
 
-def render() -> None:
+def render(_user: User) -> None:
     st.markdown("### Metrics")
 
     with session_scope() as session:

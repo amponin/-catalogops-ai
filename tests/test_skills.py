@@ -17,7 +17,7 @@ from services.skills import (
 )
 
 
-def _resolved_cases(session, count=5, prefix="SKILL"):
+def _resolved_cases(session, actor, count=5, prefix="SKILL"):
     frame = pd.DataFrame(
         [
             {
@@ -61,22 +61,24 @@ def _resolved_cases(session, count=5, prefix="SKILL"):
             proposal_id=note.id,
             decision="APPROVED",
             rationale="Logged the repeated finding",
+            actor=actor,
         )
         transition_case(
             session,
             case_id=view.case.id,
             new_status="RESOLVED",
+            actor_id=actor.email,
             reason="Handled by the same play",
         )
     session.commit()
     return views
 
 
-def test_candidates_require_five_resolved_cases(session):
-    _resolved_cases(session, count=4)
+def test_candidates_require_five_resolved_cases(session, operator):
+    _resolved_cases(session, operator, count=4)
     assert find_skill_candidates(session) == []
 
-    _resolved_cases(session, count=1, prefix="EXTRA")
+    _resolved_cases(session, operator, count=1, prefix="EXTRA")
     candidates = find_skill_candidates(session)
     assert len(candidates) == 1
     assert candidates[0].rule_id == "catalog.missing_name"
@@ -85,8 +87,8 @@ def test_candidates_require_five_resolved_cases(session):
     assert len(candidates[0].example_case_ids) == 3
 
 
-def test_propose_approve_and_match_skill(session):
-    views = _resolved_cases(session)
+def test_propose_approve_and_match_skill(session, operator, reviewer):
+    views = _resolved_cases(session, operator)
     candidate = find_skill_candidates(session)[0]
 
     def broken_generate(prompt, schema, *, system_prompt=None):
@@ -105,7 +107,7 @@ def test_propose_approve_and_match_skill(session):
     assert skill.source_rule_id == "catalog.missing_name"
     assert skill.trigger_json["action_type"] == "add_note"
 
-    approve_skill(session, skill_id=skill.id)
+    approve_skill(session, skill_id=skill.id, actor=reviewer)
     session.commit()
 
     assert skill.status == "APPROVED"
@@ -117,8 +119,8 @@ def test_propose_approve_and_match_skill(session):
     assert skill.hit_count == 1
 
 
-def test_new_version_supersedes_previous(session):
-    _resolved_cases(session)
+def test_new_version_supersedes_previous(session, operator, reviewer):
+    _resolved_cases(session, operator)
     candidate = find_skill_candidates(session)[0]
 
     def broken_generate(prompt, schema, *, system_prompt=None):
@@ -129,7 +131,7 @@ def test_new_version_supersedes_previous(session):
         candidate=candidate,
         generate=broken_generate,
     )
-    approve_skill(session, skill_id=first.id)
+    approve_skill(session, skill_id=first.id, actor=reviewer)
     session.commit()
 
     second = propose_skill(
@@ -137,7 +139,7 @@ def test_new_version_supersedes_previous(session):
         candidate=candidate,
         generate=broken_generate,
     )
-    approve_skill(session, skill_id=second.id)
+    approve_skill(session, skill_id=second.id, actor=reviewer)
     session.commit()
 
     assert first.version == 1
@@ -146,8 +148,8 @@ def test_new_version_supersedes_previous(session):
     assert second.status == "APPROVED"
 
 
-def test_rejected_skill_is_not_matched(session):
-    views = _resolved_cases(session)
+def test_rejected_skill_is_not_matched(session, operator, reviewer):
+    views = _resolved_cases(session, operator)
     candidate = find_skill_candidates(session)[0]
 
     def broken_generate(prompt, schema, *, system_prompt=None):
@@ -158,7 +160,7 @@ def test_rejected_skill_is_not_matched(session):
         candidate=candidate,
         generate=broken_generate,
     )
-    reject_skill(session, skill_id=skill.id)
+    reject_skill(session, skill_id=skill.id, actor=reviewer)
     session.commit()
 
     assert skill.status == "REJECTED"

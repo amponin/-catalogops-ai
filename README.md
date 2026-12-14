@@ -14,6 +14,9 @@ recall.
 
 - **Intake:** upload catalog or invoice CSVs (or load the bundled demo files).
   Sources are registered with filename, hash, row count and timestamp.
+- **Auth & roles:** first-run administrator setup, local password login, and
+  `OPERATOR` / `REVIEWER` / `ADMIN` roles. Restricted approvals and skill
+  decisions are reviewer/admin-only; admins manage users.
 - **Deterministic validation:** Pandas rules emit structured exceptions; every
   exception becomes a case in `OPEN` state.
 - **Case inbox:** filter by status, severity and rule; inspect evidence,
@@ -44,6 +47,8 @@ recall.
 - Every state change writes an append-only `audit_events` row.
 - Every LLM call has a deterministic fallback.
 - Unknown actions are treated as forbidden by the risk router.
+- Roles and approval authority are enforced in the service layer, not only in
+  the Streamlit UI.
 
 ## Architecture
 
@@ -89,6 +94,7 @@ catalogops-ai/
 │   ├── drafts/               # supplier draft generation/cache
 │   ├── skills/               # clustering, proposals, approval, hit counts
 │   ├── metrics/              # dashboard metrics + labelled rule eval
+│   ├── auth/                 # local login, roles, permission checks
 │   ├── db/                   # SQLAlchemy models, engine/session helpers
 │   ├── ai_assistant.py       # legacy v2 compatibility path + generate_json
 │   └── validator.py          # v2-compatible validation shim
@@ -114,7 +120,32 @@ streamlit run app.py
 ```
 
 The app works without an API key: agents use the deterministic fallback and
-the full demo flow remains available.
+the full demo flow remains available. On first start, create the first
+administrator in the login screen, then add operator/reviewer accounts in
+**Users**.
+
+### Authentication
+
+Local password authentication is the demo/deployment baseline. Roles are
+enforced in `services/auth`:
+
+| Role | Can do |
+|---|---|
+| `OPERATOR` | Run analysis, approve safe/review actions, add notes, generate drafts, propose skills |
+| `REVIEWER` | Everything an operator can do, plus approve restricted actions and approve/reject skills |
+| `ADMIN` | Reviewer capabilities plus user management |
+
+The first user must be an administrator. To bootstrap one from the environment
+when the users table is empty:
+
+```dotenv
+CATALOPS_BOOTSTRAP_ADMIN_EMAIL=admin@example.com
+CATALOPS_BOOTSTRAP_ADMIN_PASSWORD=change-me-now
+CATALOPS_BOOTSTRAP_ADMIN_NAME=Administrator
+```
+
+Remove those variables after first login. Replace local auth with SSO/OIDC
+before using real supplier data.
 
 ### LLM configuration
 
@@ -147,15 +178,17 @@ See [`DEMO.md`](DEMO.md) for a 90-second walkthrough.
 
 Quick path:
 
-1. **Data intake** → `Load demo catalog` (9 products, 9 cases).
-2. **Invoice intake** → `Load demo invoices` (7 lines, 8 cases).
-3. **Knowledge** → `Load demo knowledge` (10 policy/playbook/note docs).
-4. **Case inbox** → select a case → `Analyze with ... agent`.
-5. Review retrieved snippets and proposals; approve a restricted action after
+1. Sign in as an administrator; create operator/reviewer accounts in **Users**
+   if you want to demonstrate separation of duties.
+2. **Data intake** → `Load demo catalog` (9 products, 9 cases).
+3. **Invoice intake** → `Load demo invoices` (7 lines, 8 cases).
+4. **Knowledge** → `Load demo knowledge` (10 policy/playbook/note docs).
+5. **Case inbox** → select a case → `Analyze with ... agent`.
+6. Review retrieved snippets and proposals; approve a restricted action after
    editing the payload and adding a reason.
-6. **Generate supplier draft**; review/download in **Supplier drafts**.
-7. **Metrics** → check counts, rates, fallback rate and rule eval.
-8. **Skills** → after 5 resolved cases with the same rule + action, propose,
+7. **Generate supplier draft**; review/download in **Supplier drafts**.
+8. **Metrics** → check counts, rates, fallback rate and rule eval.
+9. **Skills** → after 5 resolved cases with the same rule + action, propose,
    approve and version a skill.
 
 ## Tests and evaluation
@@ -164,11 +197,12 @@ Quick path:
 .venv/bin/python -m pytest -q
 ```
 
-Current suite: **59 tests passing**.
+Current suite: **67 tests passing**.
 
 Coverage includes:
 
 - v2 compatibility validation tests
+- local password auth, role permissions, bootstrap admin and user management
 - source registration, exception persistence and case creation
 - legal/illegal case transitions, notes and audit trail
 - agent schema validation, caching, invalid output and fallback
@@ -191,7 +225,8 @@ exist because those actions are intentionally not implemented.
 
 ## Current limitations
 
-- Single local operator; no authentication or multi-tenant workspace.
+- Local password auth with roles; OIDC/SSO and multi-tenant workspaces are not
+  implemented yet.
 - SQLite FTS5 is SQLite-only; non-SQLite databases use LIKE retrieval.
 - No real outbound messaging or payment execution, by design.
 - The 30-case labelled agent eval from `SPEC.md` §10 is still future work; the

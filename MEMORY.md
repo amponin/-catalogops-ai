@@ -9,27 +9,29 @@ Sections 1–4 are overwritten each session; section 5–6 are appended; section
 
 1. Current state (overwrite)
 Date: 2026-12-14
-Version: CatalogOps v3 (S1–S10 complete).
-Active slice: none — all slices complete.
-Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; README, AGENTS/SPEC/SKILLS/DECISIONS docs, 90-second demo and deploy docs.
-Tests: 59 passed. Full app smoke test passed across all pages.
+Version: CatalogOps v3 + S11 auth/RBAC.
+Active slice: S11 complete.
+Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth, OPERATOR/REVIEWER/ADMIN roles, first-admin setup, login/logout, admin user management, service-layer permission checks, reviewer-only restricted/skill approvals; README/AGENTS/SPEC/SKILLS/DECISIONS docs, 90-second demo and deploy docs.
+Tests: 67 passed. Full AppTest smoke passed: first-admin setup, admin pages, operator login, sign-out, Users hidden for operator, restricted approval disabled for operator.
 
 2. Next step (overwrite, must be concrete)
-Andrew manually reviews/tests the working tree (uncommitted, unpushed). If no issues, commit and push as the final v3 push. If a defect appears, fix it in the matching slice, rerun `.venv/bin/python -m pytest -q`, update this file.
+Andrew manually reviews/tests S11 (local login, first-admin setup, admin user page, operator restricted-approval disabled). If no issues, commit/push as S11. Then start S12: Postgres + Alembic + idempotent ingestion.
 
 3. Files touched last session (overwrite)
-AGENTS.md, SPEC.md, SKILLS.md, DECISIONS.md, README.md, DEMO.md, DEPLOY.md, MEMORY.md
-.env.example, .streamlit/config.toml, requirements.txt
-app.py (dotenv + Streamlit secrets bridge)
-services/ai_assistant.py (re-export generate_json/get_llm_mode)
-services/retrieval/knowledge_repository.py (dialect-safe FTS5 fallback)
+DECISIONS.md, SPEC.md, README.md, DEMO.md, DEPLOY.md, MEMORY.md, .env.example
+services/auth/{__init__,service}.py (new)
+services/db/models.py (User), services/db/__init__.py
+services/governance/approval_service.py, services/skills/service.py, services/drafts/service.py
+app.py, ui/auth.py (new), ui/pages/{login,admin}.py (new), ui/pages/{cases,skills}.py (permissions/actor), page render signatures
+tests/conftest.py, tests/test_auth.py (new), tests/test_{governance,invoices,metrics,skills}.py
 
 4. Open problems / blockers (overwrite)
-No code blockers; all tests and final smoke pass.
-External Streamlit Cloud deploy not performed from this environment (deploy guide added; needs GitHub push/account).
-SPEC §10 30-case labelled agent eval is still future work; current eval is 9 catalog labels + 10 retrieval queries + mocked agent tests.
+No code blockers; all tests and AppTest smoke pass.
+Local password auth is the baseline; OIDC/SSO and multi-tenant workspaces remain future work.
+Postgres has no Alembic migrations yet; `create_all` only. FTS fallback on Postgres is LIKE, not Postgres FTS.
+SPEC §10 30-case labelled agent eval is still future work.
 Legacy v2 session-state exception review remains on Data intake for compatibility; v3 Case inbox is primary.
-Changes are uncommitted and unpushed per user instruction.
+S11 changes are committed locally; not pushed unless Andrew asks.
 
 5. Gotchas learned (append, one line each)
 SQLAlchemy models use integer PKs and SQLite JSON columns; tests use in-memory SQLite + StaticPool.
@@ -45,6 +47,9 @@ Catalog item actions update `catalog_items`; invoice actions update `invoices`.
 Streamlit Cloud secrets are copied into `os.environ` at app startup.
 Draft generation and agent analysis are cached by input hash.
 No email/message/payment send path exists; supplier drafts are copy/export only.
+First user must be ADMIN; bootstrap env only applies when the users table is empty.
+`record_approval`, `approve_skill` and `reject_skill` require an actor User; OPERATOR cannot approve restricted actions or skills.
+Local auth uses stdlib scrypt; no new dependency. Login page reruns after `session_scope` so the new user commits before session state changes.
 
 6. Session log (append, one line each: date | slice | result | tests)
 2026-12-13 | docs | created | n/a
@@ -58,10 +63,11 @@ No email/message/payment send path exists; supplier drafts are copy/export only.
 2026-12-14 | S8 | complete | 55 passed
 2026-12-14 | S9 | complete | 58 passed
 2026-12-14 | S10 | complete | 59 passed
+2026-12-14 | S11 | complete | 67 passed
 
 7. Permanent facts
 Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.
-Hard rules: see AGENTS.md. Decisions: DECISIONS.md D-001..D-017.
+Hard rules: see AGENTS.md. Decisions: DECISIONS.md D-001..D-018.
 Existing repo: github.com/brosq6168/-catalogops-ai (v2: app.py, services/ai_assistant.py, validation_rules.py, validator.py, tests/test_validator.py).
 Goal: portfolio piece for AI Operations roles (Droppe-style: agents propose, humans close cases, repeated issues become skills).
 Budget: DeepSeek free model credits on OpenCode; LLM calls on demand, cached, compact context.

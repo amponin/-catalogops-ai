@@ -10,9 +10,15 @@ streamlit run app.py
 Leave the API key blank to show the deterministic fallback; add a key to show
 the production provider badge. The demo works either way.
 
+Before the clock starts: sign in as an administrator. On a fresh database,
+create the first admin on the login screen, or set
+`CATALOPS_BOOTSTRAP_ADMIN_EMAIL` / `CATALOPS_BOOTSTRAP_ADMIN_PASSWORD` before
+starting the app. For separation-of-duties, create an operator and reviewer in
+**Users**.
+
 | Time | Screen | What to show / say |
 |---|---|---|
-| 0:00–0:08 | App header | "CatalogOps is a human-in-the-loop operations desk. Rules detect exceptions; agents explain and propose; humans decide; everything is audited." Point out the AI mode badge. |
+| 0:00–0:08 | App header | "CatalogOps is a human-in-the-loop operations desk. Rules detect exceptions; agents explain and propose; humans decide; everything is audited." Point out the signed-in role and AI mode badge. |
 | 0:08–0:20 | **Data intake** → `Load demo catalog` | "9 supplier products, 9 deterministic exceptions, one case per exception. Sources are hashed and registered." |
 | 0:20–0:30 | **Invoice intake** → `Load demo invoices` | "The same pipeline handles invoices: 7 lines, 8 issues, including a duplicate invoice number and a total mismatch." |
 | 0:30–0:45 | **Knowledge** → `Load demo knowledge` → search `missing price` | "Slice 5 ships RAG: SQLite FTS5 with metadata filters and citable snippets. No vector database needed for this corpus." |
