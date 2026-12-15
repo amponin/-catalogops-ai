@@ -170,6 +170,20 @@ CATALOPS_BOOTSTRAP_ADMIN_NAME=Administrator
 Remove those variables after first login. Replace local auth with SSO/OIDC
 before using real supplier data.
 
+#### Forgot local password
+
+If the only administrator is locked out, reset the password from the repo
+root. The command prompts for the new password twice and never puts it in shell
+history:
+
+```bash
+.venv/bin/python scripts/reset_password.py admin@example.com
+```
+
+It updates the scrypt hash and appends an `auth.password_reset` audit event
+with actor `local-recovery`. This is a filesystem-level recovery command, not
+an app feature.
+
 ### LLM configuration
 
 Set provider values in `.env` or the process environment:
@@ -220,12 +234,13 @@ Quick path:
 .venv/bin/python -m pytest -q
 ```
 
-Current suite: **72 tests passing**.
+Current suite: **74 tests passing**.
 
 Coverage includes:
 
 - v2 compatibility validation tests
 - local password auth, role permissions, bootstrap admin and user management
+- local password recovery CLI service and audit event
 - Alembic baseline migration, Postgres offline DDL compilation and URL normalization
 - idempotent catalog/invoice ingestion (same content reuses the source)
 - source registration, exception persistence and case creation

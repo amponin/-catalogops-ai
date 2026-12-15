@@ -11,29 +11,30 @@ Sections 1–4 are overwritten each session; section 5–6 are appended; section
 Date: 2026-12-15
 Version: CatalogOps v3 + S11 auth/RBAC + S12 migrations/idempotent ingestion.
 Active slice: S12 complete.
-Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth, OPERATOR/REVIEWER/ADMIN roles, first-admin setup, login/logout, admin user management, service-layer permission checks, reviewer-only restricted/skill approvals; S12 Alembic baseline, Postgres URL normalization/startup migrations, idempotent source registration by content hash + type, duplicate-upload UI warning; docs/demo/deploy.
-Tests: 72 passed. AppTest smoke passed: first-admin setup, admin pages, operator login/sign-out, Users hidden for operator, restricted approval disabled for operator, duplicate catalog/invoice upload warning with no duplicate cases.
+Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth, OPERATOR/REVIEWER/ADMIN roles, first-admin setup, login/logout, admin user management, service-layer permission checks, reviewer-only restricted/skill approvals; S12 Alembic baseline, Postgres URL normalization/startup migrations, idempotent source registration by content hash + type, duplicate-upload UI warning; local password recovery CLI (`scripts/reset_password.py`); docs/demo/deploy. S12 pushed to origin (`8d79583`).
+Tests: 74 passed. AppTest smoke passed: first-admin setup, admin pages, operator login/sign-out, Users hidden for operator, restricted approval disabled for operator, duplicate catalog/invoice upload warning with no duplicate cases. CLI recovery tested on temp DB.
 
 2. Next step (overwrite, must be concrete)
-Andrew manually reviews/tests S12 (fresh `alembic upgrade head`, duplicate demo upload, optional Postgres URL). If no issues, commit/push as S12. Then start S13: agent observability + 30-case eval harness.
+Andrew resets the local admin password with `.venv/bin/python scripts/reset_password.py andrewmponin@gmail.com`, then verifies login. After that start S13: agent observability + 30-case eval harness.
 
 3. Files touched last session (overwrite)
 DECISIONS.md, SPEC.md, README.md, DEPLOY.md, MEMORY.md, requirements.txt
 alembic.ini, migrations/{env.py,script.py.mako,versions/ceb9dc40d68c_initial_schema.py} (new)
 services/db/{session,migrations,__init__}.py, services/db/models.py (Source unique constraint)
 services/ingestion/{source_registry,service,invoice_service,__init__}.py
+services/auth/recovery.py (new), scripts/reset_password.py (new)
 ui/pages/{intake,invoices}.py
-tests/{test_migrations.py (new),test_case_workflow.py,test_invoices.py}
+tests/{test_migrations.py,test_password_recovery.py (new),test_case_workflow.py,test_invoices.py}
 
 4. Open problems / blockers (overwrite)
-No code blockers; all tests and AppTest smoke pass.
+No code blockers; all 74 tests pass.
+Local `data/catalogops.db` has one admin: `andrewmponin@gmail.com` (active, last_login None); Andrew forgot the password. Recovery CLI added, not yet run on the real DB.
 No live Postgres server available; Postgres path is verified via Alembic offline DDL compilation and URL normalization.
 Existing SQLite DBs created by create_all need `alembic stamp head` before future migrations; current idempotency works without the new unique constraint.
 Source replacement/versioning for changed files is still future work.
 Local password auth is the baseline; OIDC/SSO and multi-tenant workspaces remain future work.
 SPEC §10 30-case labelled agent eval is still future work.
 Legacy v2 session-state exception review remains on Data intake for compatibility; v3 Case inbox is primary.
-S12 changes are committed locally; not pushed unless Andrew asks.
 
 5. Gotchas learned (append, one line each)
 SQLAlchemy models use integer PKs and SQLite JSON columns; tests use in-memory SQLite + StaticPool.
@@ -57,6 +58,8 @@ Duplicate ingestion returns `created=False` with empty exceptions/cases/items; U
 SQLite startup uses `create_all`; Postgres startup runs Alembic `upgrade head` from `migrations/`.
 Alembic baseline revision is `ceb9dc40d68c`; existing create_all DBs should `alembic stamp head`.
 The venv has no pip; install packages with `uv pip install --python .venv/bin/python ...`.
+Local recovery is `scripts/reset_password.py <email>`; it prompts via getpass, updates scrypt hash, audits `auth.password_reset` as `local-recovery`. Run with the deployment's `DATABASE_URL`.
+`scripts/reset_password.py` bootstraps repo root into sys.path so it works as a file from repo root.
 
 6. Session log (append, one line each: date | slice | result | tests)
 2026-12-13 | docs | created | n/a
@@ -72,6 +75,7 @@ The venv has no pip; install packages with `uv pip install --python .venv/bin/py
 2026-12-14 | S10 | complete | 59 passed
 2026-12-14 | S11 | complete | 67 passed
 2026-12-15 | S12 | complete | 72 passed
+2026-12-15 | S12 | pushed + password recovery CLI | 74 passed
 
 7. Permanent facts
 Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Alembic, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.

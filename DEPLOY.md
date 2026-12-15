@@ -100,6 +100,10 @@ back from SQLite FTS5 to the LIKE search path on Postgres.
 - Local auth is a demo/deployment baseline; move to OIDC/SSO before real data.
   On ephemeral SQLite deployments, create the bootstrap admin again after each
   restart, or use Postgres for durable users.
+- Locked-out administrator: run
+  `.venv/bin/python scripts/reset_password.py <email>` with the deployment's
+  `DATABASE_URL` set. It prompts for the new password and writes a
+  `local-recovery` audit event.
 - Source ingestion is idempotent for exact file content. Re-uploading the same
   file reuses the source and writes no duplicate rows or cases. Changed files
   create a new source; replacement/versioning is future work.
