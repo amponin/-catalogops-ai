@@ -129,6 +129,9 @@ One per session; each ends with tests + memory update.
 - **S11 Auth & RBAC:** local login, `OPERATOR` / `REVIEWER` / `ADMIN` roles,
   admin user management, service-layer permission checks. Restricted proposal
   approvals and skill approvals are reviewer/admin-only. OIDC/SSO is a follow-up.
+- **S12 Postgres + Alembic + idempotent ingestion:** Alembic baseline migration
+  for the full schema, Postgres URL normalization, and source deduplication by
+  content hash + source type so re-uploading a file creates no duplicate cases.
 
 ## 10. Evaluation
 

@@ -18,9 +18,25 @@ _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
 
 
+def resolve_database_url(url: str | None = None) -> str:
+    """Return a SQLAlchemy URL, normalizing Postgres aliases to psycopg."""
+    database_url = (
+        url or os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
+    ).strip()
+    if database_url.startswith("postgres://"):
+        return "postgresql+psycopg://" + database_url.removeprefix(
+            "postgres://"
+        )
+    if database_url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + database_url.removeprefix(
+            "postgresql://"
+        )
+    return database_url
+
+
 def create_db_engine(url: str | None = None) -> Engine:
     """Create an engine, defaulting to the local SQLite demo database."""
-    database_url = url or os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
+    database_url = resolve_database_url(url)
     connect_args: dict = {}
 
     if database_url.startswith("sqlite"):
@@ -33,6 +49,7 @@ def create_db_engine(url: str | None = None) -> Engine:
     return create_engine(
         database_url,
         connect_args=connect_args,
+        pool_pre_ping=True,
         future=True,
     )
 
@@ -57,8 +74,14 @@ def get_session_factory() -> sessionmaker[Session]:
 
 
 def init_db(engine: Engine | None = None) -> None:
-    """Create all tables if they do not already exist."""
-    Base.metadata.create_all(engine or get_engine())
+    """Create the schema, using Alembic for Postgres and create_all for SQLite."""
+    target = engine or get_engine()
+    if target.dialect.name == "postgresql":
+        from services.db.migrations import run_migrations
+
+        run_migrations(str(target.url))
+        return
+    Base.metadata.create_all(target)
 
 
 @contextmanager

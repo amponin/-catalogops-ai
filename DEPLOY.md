@@ -50,9 +50,18 @@ Postgres database and set:
 DATABASE_URL = "postgresql+psycopg://user:password@host:5432/catalogops"
 ```
 
-`psycopg[binary]` is included in `requirements.txt`. Tables are created by
-`init_db()` on startup. Retrieval automatically falls back from SQLite FTS5 to
-the LIKE search path on Postgres.
+`psycopg[binary]` is included in `requirements.txt`. On Postgres, `init_db()`
+runs `alembic upgrade head`; the checked-in baseline lives in `migrations/`.
+You can also run it explicitly before starting:
+
+```bash
+DATABASE_URL=postgresql+psycopg://user:password@host:5432/catalogops \
+  .venv/bin/alembic upgrade head
+```
+
+For an older database created by `create_all`, recreate it or run
+`alembic stamp head` before applying future migrations. Retrieval still falls
+back from SQLite FTS5 to the LIKE search path on Postgres.
 
 ## Configuration reference
 
@@ -82,13 +91,18 @@ the LIKE search path on Postgres.
 4. Approve a safe proposal and confirm the audit trail updates. As an operator,
    confirm restricted approval is disabled; as a reviewer/admin, confirm it is
    available.
-5. **Metrics** → confirm the rule eval reads 100% precision and recall.
+5. Re-load the demo catalog and confirm the UI reports that the exact file was
+   already ingested, with no duplicate cases.
+6. **Metrics** → confirm the rule eval reads 100% precision and recall.
 
 ## Operational notes
 
 - Local auth is a demo/deployment baseline; move to OIDC/SSO before real data.
   On ephemeral SQLite deployments, create the bootstrap admin again after each
   restart, or use Postgres for durable users.
+- Source ingestion is idempotent for exact file content. Re-uploading the same
+  file reuses the source and writes no duplicate rows or cases. Changed files
+  create a new source; replacement/versioning is future work.
 - No email, messaging or payment integration exists; there are no outbound
   credentials to configure.
 - Audit events are append-only at the ORM layer; do not bypass the application

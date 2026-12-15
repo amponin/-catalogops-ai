@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 
 import pandas as pd
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.audit.repository import record_event
 from services.db.models import Source
+
+
+@dataclass(frozen=True)
+class SourceRegistration:
+    """Result of registering a source; reused means no new rows were added."""
+
+    source: Source
+    created: bool
 
 
 def hash_bytes(content: bytes) -> str:
@@ -29,8 +39,30 @@ def register_source(
     content_hash: str,
     row_count: int,
     source_type: str = "catalog",
-) -> Source:
-    """Register one uploaded source and audit the registration."""
+) -> SourceRegistration:
+    """Register a source once, reusing an existing identical ingestion."""
+    source_type = source_type.strip().lower()
+    existing = session.scalar(
+        select(Source)
+        .where(
+            Source.content_hash == content_hash,
+            Source.source_type == source_type,
+        )
+        .order_by(Source.id)
+    )
+    if existing is not None:
+        record_event(
+            session,
+            event_type="source.reused",
+            payload={
+                "source_id": existing.id,
+                "filename": filename,
+                "content_hash": content_hash,
+                "source_type": source_type,
+            },
+        )
+        return SourceRegistration(source=existing, created=False)
+
     source = Source(
         filename=filename,
         content_hash=content_hash,
@@ -51,4 +83,4 @@ def register_source(
             "source_type": source.source_type,
         },
     )
-    return source
+    return SourceRegistration(source=source, created=True)

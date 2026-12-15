@@ -24,6 +24,7 @@ class InvoiceIngestionResult:
     exceptions: list[dict]
     cases: list[Case]
     invoices: list[Invoice]
+    created: bool = True
 
 
 def ingest_invoices(
@@ -39,13 +40,23 @@ def ingest_invoices(
         if content is not None
         else hash_dataframe(invoices)
     )
-    source = register_source(
+    registration = register_source(
         session,
         filename=filename,
         content_hash=content_hash,
         row_count=len(invoices),
         source_type="invoice",
     )
+    source = registration.source
+    if not registration.created:
+        return InvoiceIngestionResult(
+            source=source,
+            exceptions=[],
+            cases=[],
+            invoices=[],
+            created=False,
+        )
+
     exceptions = validate_invoices(invoices)
     rows = _persist_invoices(session, source.id, invoices)
     cases = create_cases_from_exceptions(
@@ -58,6 +69,7 @@ def ingest_invoices(
         exceptions=exceptions,
         cases=cases,
         invoices=rows,
+        created=True,
     )
 
 

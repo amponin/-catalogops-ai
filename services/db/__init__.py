@@ -21,6 +21,7 @@ from services.db.session import (
     get_engine,
     get_session_factory,
     init_db,
+    resolve_database_url,
     session_scope,
 )
 
@@ -43,5 +44,6 @@ __all__ = [
     "get_engine",
     "get_session_factory",
     "init_db",
+    "resolve_database_url",
     "session_scope",
 ]

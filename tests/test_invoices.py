@@ -45,6 +45,29 @@ def test_invoice_ingestion_creates_cases_and_rows(session):
     )
 
 
+def test_duplicate_invoice_ingestion_reuses_source(session):
+    first = ingest_invoices(
+        session,
+        load_demo_invoices(),
+        filename="first.csv",
+    )
+    session.commit()
+
+    second = ingest_invoices(
+        session,
+        load_demo_invoices(),
+        filename="renamed.csv",
+    )
+    session.commit()
+
+    assert first.created is True
+    assert second.created is False
+    assert second.source.id == first.source.id
+    assert second.invoices == []
+    assert second.exceptions == []
+    assert session.scalar(select(func.count()).select_from(Invoice)) == 7
+
+
 def test_invoice_agent_uses_invoice_fallback(session):
     ingest_invoices(
         session,

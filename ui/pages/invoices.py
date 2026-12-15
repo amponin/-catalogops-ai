@@ -25,6 +25,8 @@ def load_new_invoices(
         )
     st.session_state["invoices"] = invoices
     st.session_state["invoice_exceptions"] = result.exceptions
+    st.session_state["invoice_ingest_created"] = result.created
+    st.session_state["invoice_ingest_source_id"] = result.source.id
 
 
 def render(_user: User) -> None:
@@ -80,6 +82,17 @@ def render(_user: User) -> None:
 
     invoices = st.session_state["invoices"]
     exceptions = st.session_state["invoice_exceptions"]
+
+    if not st.session_state.get("invoice_ingest_created", True):
+        st.warning(
+            "This exact file was already ingested as source "
+            f"#{st.session_state.get('invoice_ingest_source_id')}. "
+            "No duplicate rows or cases were created."
+        )
+        st.markdown("#### Invoice preview")
+        st.dataframe(invoices, use_container_width=True)
+        st.info("Open **Case inbox** to work the existing cases.")
+        return
 
     metrics = st.columns(3)
     with metrics[0]:

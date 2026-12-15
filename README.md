@@ -14,6 +14,8 @@ recall.
 
 - **Intake:** upload catalog or invoice CSVs (or load the bundled demo files).
   Sources are registered with filename, hash, row count and timestamp.
+  Re-uploading identical content reuses the existing source and creates no
+  duplicate rows or cases.
 - **Auth & roles:** first-run administrator setup, local password login, and
   `OPERATOR` / `REVIEWER` / `ADMIN` roles. Restricted approvals and skill
   decisions are reviewer/admin-only; admins manage users.
@@ -73,6 +75,7 @@ flowchart TD
 
 - Python 3.11, Streamlit, Pandas
 - SQLAlchemy 2.0 + SQLite for the demo; `DATABASE_URL` supports Postgres
+- Alembic migrations for the full schema; Postgres startups run `upgrade head`
 - Pydantic v2 response contracts
 - OpenAI-compatible client with configurable provider
 - Pytest
@@ -103,6 +106,8 @@ catalogops-ai/
 │   ├── sample_invoices.csv
 │   ├── knowledge_docs.csv
 │   └── eval/catalog_rule_expectations.csv
+├── migrations/               # Alembic baseline + future schema migrations
+├── alembic.ini
 ├── tests/
 ├── AGENTS.md  SPEC.md  DECISIONS.md  SKILLS.md  MEMORY.md
 ├── DEMO.md  DEPLOY.md  README.md
@@ -123,6 +128,24 @@ The app works without an API key: agents use the deterministic fallback and
 the full demo flow remains available. On first start, create the first
 administrator in the login screen, then add operator/reviewer accounts in
 **Users**.
+
+### Database migrations
+
+SQLite local development uses `create_all` automatically. Postgres deployments
+use the checked-in Alembic baseline; `init_db()` runs `upgrade head` on a
+Postgres connection. To run it explicitly:
+
+```bash
+DATABASE_URL=postgresql+psycopg://user:pass@host:5432/catalogops \
+  .venv/bin/alembic upgrade head
+```
+
+For an existing database created by the older `create_all` path, either
+recreate it or stamp the baseline before applying future migrations:
+
+```bash
+.venv/bin/alembic stamp head
+```
 
 ### Authentication
 
@@ -197,12 +220,14 @@ Quick path:
 .venv/bin/python -m pytest -q
 ```
 
-Current suite: **67 tests passing**.
+Current suite: **72 tests passing**.
 
 Coverage includes:
 
 - v2 compatibility validation tests
 - local password auth, role permissions, bootstrap admin and user management
+- Alembic baseline migration, Postgres offline DDL compilation and URL normalization
+- idempotent catalog/invoice ingestion (same content reuses the source)
 - source registration, exception persistence and case creation
 - legal/illegal case transitions, notes and audit trail
 - agent schema validation, caching, invalid output and fallback
@@ -227,6 +252,10 @@ exist because those actions are intentionally not implemented.
 
 - Local password auth with roles; OIDC/SSO and multi-tenant workspaces are not
   implemented yet.
+- Ingestion is idempotent for exact content; changed files create a new source,
+  and there is no source replacement/supersession workflow yet.
+- Postgres DDL is checked via Alembic offline compilation; no live Postgres
+  integration test runs in this environment.
 - SQLite FTS5 is SQLite-only; non-SQLite databases use LIKE retrieval.
 - No real outbound messaging or payment execution, by design.
 - The 30-case labelled agent eval from `SPEC.md` §10 is still future work; the

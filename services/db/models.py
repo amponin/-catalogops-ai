@@ -53,6 +53,13 @@ class Source(Base):
     """A catalog or invoice file registered by the operator."""
 
     __tablename__ = "sources"
+    __table_args__ = (
+        UniqueConstraint(
+            "content_hash",
+            "source_type",
+            name="uq_sources_content_hash_type",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     filename: Mapped[str] = mapped_column(String(255))

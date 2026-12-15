@@ -26,6 +26,7 @@ class IngestionResult:
     exceptions: list[dict]
     cases: list[Case]
     items: list[CatalogItem]
+    created: bool = True
 
 
 def ingest_catalog(
@@ -46,13 +47,23 @@ def ingest_catalog(
         if content is not None
         else hash_dataframe(catalog)
     )
-    source = register_source(
+    registration = register_source(
         session,
         filename=filename,
         content_hash=content_hash,
         row_count=len(catalog),
         source_type=source_type,
     )
+    source = registration.source
+    if not registration.created:
+        return IngestionResult(
+            source=source,
+            exceptions=[],
+            cases=[],
+            items=[],
+            created=False,
+        )
+
     exceptions = validate_catalog(catalog)
     items = _persist_catalog_items(session, source.id, catalog)
     cases = create_cases_from_exceptions(
@@ -65,6 +76,7 @@ def ingest_catalog(
         exceptions=exceptions,
         cases=cases,
         items=items,
+        created=True,
     )
 
 

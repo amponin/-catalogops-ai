@@ -39,6 +39,8 @@ def load_new_catalog(
 
     st.session_state["catalog"] = catalog
     st.session_state["exceptions"] = result.exceptions
+    st.session_state["catalog_ingest_created"] = result.created
+    st.session_state["catalog_ingest_source_id"] = result.source.id
 
 
 def save_exception_review(
@@ -117,6 +119,17 @@ def render(_user: User) -> None:
 
     catalog = st.session_state["catalog"]
     exceptions = st.session_state["exceptions"]
+
+    if not st.session_state.get("catalog_ingest_created", True):
+        st.warning(
+            "This exact file was already ingested as source "
+            f"#{st.session_state.get('catalog_ingest_source_id')}. "
+            "No duplicate rows or cases were created."
+        )
+        st.markdown("### Catalog preview")
+        st.dataframe(catalog, use_container_width=True)
+        st.info("Open **Case inbox** to work the existing cases.")
+        st.stop()
 
     st.success(f"Loaded {len(catalog)} product records.")
 

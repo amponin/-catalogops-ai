@@ -91,6 +91,15 @@ Local auth is the demo/deployment baseline; OIDC/SSO remains the production
 follow-up. Why: prevent anonymous access and enforce separation of duties
 without blocking the demo on an external identity provider.
 
+### D-019 Alembic baseline + idempotent ingestion for S12 | 2026-12-15 | Accepted
+Decision: add Alembic baseline migrations for the full schema. Keep
+`init_db()`/`create_all` as the local test/demo shortcut; production/Postgres
+deployments use `alembic upgrade head`. Source ingestion is idempotent by
+`(content_hash, source_type)`: re-uploading the same content returns the
+existing source and creates no duplicate catalog/invoice rows or cases.
+File replacement/versioning is explicitly out of scope for this slice. Why:
+prevent duplicate cases and provide a real schema-upgrade path.
+
 ## Superseded v2 decisions (kept for history)
 
 ### v2-1 Domain focus | Status: Superseded by SPEC v3 positioning

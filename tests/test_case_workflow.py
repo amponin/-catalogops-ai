@@ -110,7 +110,7 @@ def test_audit_events_are_append_only(session):
 
 
 def test_source_registration_is_independent_of_validation(session):
-    source = register_source(
+    registration = register_source(
         session,
         filename="manual.csv",
         content_hash="a" * 64,
@@ -118,5 +118,43 @@ def test_source_registration_is_independent_of_validation(session):
     )
     session.commit()
 
+    source = registration.source
+    assert registration.created is True
     assert source.source_type == "catalog"
     assert source.row_count == 0
+
+
+def test_duplicate_catalog_ingestion_reuses_source(session):
+    content = Path("data/sample_supplier_catalog.csv").read_bytes()
+    first = ingest_catalog(
+        session,
+        load_demo_catalog(),
+        filename="sample_supplier_catalog.csv",
+        content=content,
+    )
+    session.commit()
+
+    second = ingest_catalog(
+        session,
+        load_demo_catalog(),
+        filename="renamed_catalog.csv",
+        content=content,
+    )
+    session.commit()
+
+    assert first.created is True
+    assert second.created is False
+    assert second.source.id == first.source.id
+    assert second.exceptions == []
+    assert second.cases == []
+    assert second.items == []
+    assert session.scalar(select(func.count()).select_from(Source)) == 1
+    assert session.scalar(select(func.count()).select_from(ExceptionRecord)) == 9
+    assert session.scalar(select(func.count()).select_from(Case)) == 9
+
+    event_types = [
+        event.event_type
+        for event in session.scalars(select(AuditEvent).order_by(AuditEvent.id))
+    ]
+    assert event_types.count("source.registered") == 1
+    assert event_types.count("source.reused") == 1

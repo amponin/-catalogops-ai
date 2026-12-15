@@ -6,6 +6,7 @@ from services.ingestion.invoice_service import (
 )
 from services.ingestion.service import IngestionResult, ingest_catalog
 from services.ingestion.source_registry import (
+    SourceRegistration,
     hash_bytes,
     hash_dataframe,
     register_source,
@@ -14,6 +15,7 @@ from services.ingestion.source_registry import (
 __all__ = [
     "IngestionResult",
     "InvoiceIngestionResult",
+    "SourceRegistration",
     "hash_bytes",
     "hash_dataframe",
     "ingest_catalog",

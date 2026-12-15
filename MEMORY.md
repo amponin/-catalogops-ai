@@ -8,30 +8,32 @@ Never store secrets or API keys.
 Sections 1–4 are overwritten each session; section 5–6 are appended; section 7 holds permanent facts.
 
 1. Current state (overwrite)
-Date: 2026-12-14
-Version: CatalogOps v3 + S11 auth/RBAC.
-Active slice: S11 complete.
-Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth, OPERATOR/REVIEWER/ADMIN roles, first-admin setup, login/logout, admin user management, service-layer permission checks, reviewer-only restricted/skill approvals; README/AGENTS/SPEC/SKILLS/DECISIONS docs, 90-second demo and deploy docs.
-Tests: 67 passed. Full AppTest smoke passed: first-admin setup, admin pages, operator login, sign-out, Users hidden for operator, restricted approval disabled for operator.
+Date: 2026-12-15
+Version: CatalogOps v3 + S11 auth/RBAC + S12 migrations/idempotent ingestion.
+Active slice: S12 complete.
+Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth, OPERATOR/REVIEWER/ADMIN roles, first-admin setup, login/logout, admin user management, service-layer permission checks, reviewer-only restricted/skill approvals; S12 Alembic baseline, Postgres URL normalization/startup migrations, idempotent source registration by content hash + type, duplicate-upload UI warning; docs/demo/deploy.
+Tests: 72 passed. AppTest smoke passed: first-admin setup, admin pages, operator login/sign-out, Users hidden for operator, restricted approval disabled for operator, duplicate catalog/invoice upload warning with no duplicate cases.
 
 2. Next step (overwrite, must be concrete)
-Andrew manually reviews/tests S11 (local login, first-admin setup, admin user page, operator restricted-approval disabled). If no issues, commit/push as S11. Then start S12: Postgres + Alembic + idempotent ingestion.
+Andrew manually reviews/tests S12 (fresh `alembic upgrade head`, duplicate demo upload, optional Postgres URL). If no issues, commit/push as S12. Then start S13: agent observability + 30-case eval harness.
 
 3. Files touched last session (overwrite)
-DECISIONS.md, SPEC.md, README.md, DEMO.md, DEPLOY.md, MEMORY.md, .env.example
-services/auth/{__init__,service}.py (new)
-services/db/models.py (User), services/db/__init__.py
-services/governance/approval_service.py, services/skills/service.py, services/drafts/service.py
-app.py, ui/auth.py (new), ui/pages/{login,admin}.py (new), ui/pages/{cases,skills}.py (permissions/actor), page render signatures
-tests/conftest.py, tests/test_auth.py (new), tests/test_{governance,invoices,metrics,skills}.py
+DECISIONS.md, SPEC.md, README.md, DEPLOY.md, MEMORY.md, requirements.txt
+alembic.ini, migrations/{env.py,script.py.mako,versions/ceb9dc40d68c_initial_schema.py} (new)
+services/db/{session,migrations,__init__}.py, services/db/models.py (Source unique constraint)
+services/ingestion/{source_registry,service,invoice_service,__init__}.py
+ui/pages/{intake,invoices}.py
+tests/{test_migrations.py (new),test_case_workflow.py,test_invoices.py}
 
 4. Open problems / blockers (overwrite)
 No code blockers; all tests and AppTest smoke pass.
+No live Postgres server available; Postgres path is verified via Alembic offline DDL compilation and URL normalization.
+Existing SQLite DBs created by create_all need `alembic stamp head` before future migrations; current idempotency works without the new unique constraint.
+Source replacement/versioning for changed files is still future work.
 Local password auth is the baseline; OIDC/SSO and multi-tenant workspaces remain future work.
-Postgres has no Alembic migrations yet; `create_all` only. FTS fallback on Postgres is LIKE, not Postgres FTS.
 SPEC §10 30-case labelled agent eval is still future work.
 Legacy v2 session-state exception review remains on Data intake for compatibility; v3 Case inbox is primary.
-S11 changes are committed locally; not pushed unless Andrew asks.
+S12 changes are committed locally; not pushed unless Andrew asks.
 
 5. Gotchas learned (append, one line each)
 SQLAlchemy models use integer PKs and SQLite JSON columns; tests use in-memory SQLite + StaticPool.
@@ -50,6 +52,11 @@ No email/message/payment send path exists; supplier drafts are copy/export only.
 First user must be ADMIN; bootstrap env only applies when the users table is empty.
 `record_approval`, `approve_skill` and `reject_skill` require an actor User; OPERATOR cannot approve restricted actions or skills.
 Local auth uses stdlib scrypt; no new dependency. Login page reruns after `session_scope` so the new user commits before session state changes.
+`register_source` returns `SourceRegistration(source, created)`; duplicate content by `(content_hash, source_type)` reuses the source.
+Duplicate ingestion returns `created=False` with empty exceptions/cases/items; UI shows an idempotency warning and skips duplicate metrics.
+SQLite startup uses `create_all`; Postgres startup runs Alembic `upgrade head` from `migrations/`.
+Alembic baseline revision is `ceb9dc40d68c`; existing create_all DBs should `alembic stamp head`.
+The venv has no pip; install packages with `uv pip install --python .venv/bin/python ...`.
 
 6. Session log (append, one line each: date | slice | result | tests)
 2026-12-13 | docs | created | n/a
@@ -64,10 +71,11 @@ Local auth uses stdlib scrypt; no new dependency. Login page reruns after `sessi
 2026-12-14 | S9 | complete | 58 passed
 2026-12-14 | S10 | complete | 59 passed
 2026-12-14 | S11 | complete | 67 passed
+2026-12-15 | S12 | complete | 72 passed
 
 7. Permanent facts
-Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.
-Hard rules: see AGENTS.md. Decisions: DECISIONS.md D-001..D-018.
+Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Alembic, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.
+Hard rules: see AGENTS.md. Decisions: DECISIONS.md D-001..D-019.
 Existing repo: github.com/brosq6168/-catalogops-ai (v2: app.py, services/ai_assistant.py, validation_rules.py, validator.py, tests/test_validator.py).
 Goal: portfolio piece for AI Operations roles (Droppe-style: agents propose, humans close cases, repeated issues become skills).
 Budget: DeepSeek free model credits on OpenCode; LLM calls on demand, cached, compact context.
