@@ -26,7 +26,11 @@ recall.
   audit trail.
 - **Agent proposals:** Catalog and Invoice agents return schema-validated JSON
   with diagnosis, confidence, impact and 3–5 options. A rule-based fallback
-  runs when the provider is unavailable or returns invalid JSON.
+  runs when the provider is unavailable or returns invalid JSON. Each run
+  records latency, provider/model, token usage, schema validity and failure kind.
+- **Agent evaluation:** 30 labelled cases cover catalog and invoice rules.
+  Deterministic fallback runs by default; live LLM mode is explicit via
+  `scripts/run_agent_eval.py --live`.
 - **Governance:** a code-owned risk router enforces safe / review / restricted
   / forbidden tiers. Restricted actions need explicit approval plus a reason.
   Forbidden actions are not implemented.
@@ -38,7 +42,9 @@ recall.
   clustered. At 5 or more, Ops Analyst proposes a skill; approval versions it
   and later case matching increments its hit counter.
 - **Metrics:** cases opened/closed, median time-to-close, approval/edit/rejection
-  rates, top exception types, fallback rate, skill hits and rule precision/recall.
+  rates, top exception types, fallback rate, skill hits, agent observability
+  (schema-valid rate, latency, cache hits, recent runs), rule precision/recall
+  and the 30-case agent eval.
 
 ## Safety invariants
 
@@ -96,7 +102,7 @@ catalogops-ai/
 │   ├── audit/                # append-only audit writer
 │   ├── drafts/               # supplier draft generation/cache
 │   ├── skills/               # clustering, proposals, approval, hit counts
-│   ├── metrics/              # dashboard metrics + labelled rule eval
+│   ├── metrics/              # dashboard metrics, rule eval + 30-case agent eval
 │   ├── auth/                 # local login, roles, permission checks
 │   ├── db/                   # SQLAlchemy models, engine/session helpers
 │   ├── ai_assistant.py       # legacy v2 compatibility path + generate_json
@@ -105,9 +111,12 @@ catalogops-ai/
 │   ├── sample_supplier_catalog.csv
 │   ├── sample_invoices.csv
 │   ├── knowledge_docs.csv
-│   └── eval/catalog_rule_expectations.csv
+│   └── eval/
+│       ├── catalog_rule_expectations.csv
+│       └── agent_eval_cases.csv
 ├── migrations/               # Alembic baseline + future schema migrations
 ├── alembic.ini
+├── scripts/                  # local recovery + agent eval CLI
 ├── tests/
 ├── AGENTS.md  SPEC.md  DECISIONS.md  SKILLS.md  MEMORY.md
 ├── DEMO.md  DEPLOY.md  README.md
@@ -224,7 +233,8 @@ Quick path:
 6. Review retrieved snippets and proposals; approve a restricted action after
    editing the payload and adding a reason.
 7. **Generate supplier draft**; review/download in **Supplier drafts**.
-8. **Metrics** → check counts, rates, fallback rate and rule eval.
+8. **Metrics** → check counts, rates, agent observability, rule eval and the
+   30-case agent eval.
 9. **Skills** → after 5 resolved cases with the same rule + action, propose,
    approve and version a skill.
 
@@ -234,27 +244,35 @@ Quick path:
 .venv/bin/python -m pytest -q
 ```
 
-Current suite: **74 tests passing**.
+Current suite: **79 tests passing**.
 
 Coverage includes:
 
 - v2 compatibility validation tests
 - local password auth, role permissions, bootstrap admin and user management
 - local password recovery CLI service and audit event
-- Alembic baseline migration, Postgres offline DDL compilation and URL normalization
+- Alembic migrations, Postgres offline DDL compilation and URL normalization
 - idempotent catalog/invoice ingestion (same content reuses the source)
 - source registration, exception persistence and case creation
 - legal/illegal case transitions, notes and audit trail
-- agent schema validation, caching, invalid output and fallback
+- agent schema validation, caching, invalid output, observability and fallback
+- 30-case labelled agent evaluation with deterministic and custom generator modes
 - risk routing, approval gating, edited payloads and code-applied actions
 - FTS5 retrieval with metadata filters and 10-query top-3 retrieval eval
-- invoice rules, Invoice agent and approved invoice corrections
+- invoice rules, Invoice agent, source-level routing and approved corrections
 - supplier draft fallback, caching and no-send guarantee
 - skill clustering, proposal, approval, versioning and hit counts
-- metrics and a labelled catalog rule eval (precision/recall/F1)
+- metrics, observability and a labelled catalog rule eval (precision/recall/F1)
 
 The rule eval currently scores **1.0 precision / 1.0 recall** on the 9 labelled
-demo exceptions.
+demo exceptions. The deterministic agent eval matches **30 / 30** labels.
+
+Run the agent eval from the repo root:
+
+```bash
+.venv/bin/python scripts/run_agent_eval.py          # deterministic, no LLM calls
+.venv/bin/python scripts/run_agent_eval.py --live   # explicit live LLM mode
+```
 
 ## Deployment
 
@@ -273,7 +291,7 @@ exist because those actions are intentionally not implemented.
   integration test runs in this environment.
 - SQLite FTS5 is SQLite-only; non-SQLite databases use LIKE retrieval.
 - No real outbound messaging or payment execution, by design.
-- The 30-case labelled agent eval from `SPEC.md` §10 is still future work; the
-  current suite covers mocked agent tests and a 9-label rule eval.
+- Live agent eval is explicit and not run in CI; schema-valid rates depend on
+  the configured provider and model.
 - The **Data intake** page keeps the v2 session-state exception review for
   compatibility; the v3 **Case inbox** is the primary workflow.

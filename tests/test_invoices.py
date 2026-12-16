@@ -4,7 +4,7 @@ from collections import Counter
 
 from sqlalchemy import func, select
 
-from services.agents import InvoiceAgent
+from services.agents import InvoiceAgent, agent_for_case
 from services.cases import list_case_views
 from services.data_loader import load_demo_invoices
 from services.db.models import Invoice
@@ -66,6 +66,17 @@ def test_duplicate_invoice_ingestion_reuses_source(session):
     assert second.invoices == []
     assert second.exceptions == []
     assert session.scalar(select(func.count()).select_from(Invoice)) == 7
+
+
+def test_invoice_missing_columns_routes_to_invoice_agent(session):
+    invoices = load_demo_invoices().drop(columns=["due_date"])
+    ingest_invoices(session, invoices, filename="missing_due_date.csv")
+    session.commit()
+
+    view = list_case_views(session)[0]
+    assert view.exception.rule_id == "invoice.missing_columns"
+    assert view.exception.entity_type == "source"
+    assert agent_for_case(view).name == "invoice"
 
 
 def test_invoice_agent_uses_invoice_fallback(session):

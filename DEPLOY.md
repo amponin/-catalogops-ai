@@ -93,7 +93,9 @@ back from SQLite FTS5 to the LIKE search path on Postgres.
    available.
 5. Re-load the demo catalog and confirm the UI reports that the exact file was
    already ingested, with no duplicate cases.
-6. **Metrics** → confirm the rule eval reads 100% precision and recall.
+6. **Metrics** → confirm the rule eval reads 100% precision and recall, the
+   30-case deterministic agent eval reads 100% label match, and the agent
+   observability section shows the analysis run latency/fallback details.
 
 ## Operational notes
 
@@ -112,4 +114,9 @@ back from SQLite FTS5 to the LIKE search path on Postgres.
 - Audit events are append-only at the ORM layer; do not bypass the application
   with direct updates to `audit_events`.
 - If a provider call fails or returns invalid JSON, the agent run is stored
-  with `used_fallback = true` and the metrics fallback rate increases.
+  with `used_fallback = true` and the metrics fallback rate increases. Per-run
+  latency, provider/model, token usage, schema validity and failure kind are in
+  `agent_observations`.
+- Deterministic agent eval is safe to run in deploys/CI:
+  `.venv/bin/python scripts/run_agent_eval.py`. Only use `--live` when you
+  intend to spend provider credits; it makes one LLM call per labelled case.

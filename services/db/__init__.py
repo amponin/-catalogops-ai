@@ -1,6 +1,7 @@
 """Database package."""
 
 from services.db.models import (
+    AgentObservation,
     AgentRun,
     Approval,
     AuditEvent,
@@ -26,6 +27,7 @@ from services.db.session import (
 )
 
 __all__ = [
+    "AgentObservation",
     "AgentRun",
     "Approval",
     "AuditEvent",

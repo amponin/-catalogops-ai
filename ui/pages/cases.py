@@ -272,6 +272,15 @@ def render(user: User) -> None:
                     "Rule-based fallback used: "
                     f"{latest_run.error or 'provider unavailable'}"
                 )
+            if latest_run.observation is not None:
+                observation = latest_run.observation
+                st.caption(
+                    f"Agent run: {latest_run.agent} · {latest_run.status} · "
+                    f"{observation.latency_ms} ms · "
+                    f"{observation.provider or 'n/a'} / "
+                    f"{observation.model or 'n/a'} · "
+                    f"schema valid: {observation.schema_valid}"
+                )
 
             proposals = get_run_proposals(session, latest_run.id)
             for proposal in proposals:

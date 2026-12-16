@@ -8,7 +8,10 @@ from services.agents.invoice import InvoiceAgent
 from services.cases.case_repository import CaseView
 
 
-def agent_for_case(view: CaseView) -> BaseAgent:
-    if view.exception.entity_type == "invoice":
-        return InvoiceAgent()
-    return CatalogAgent()
+def agent_for_case(view: CaseView, *, generate=None) -> BaseAgent:
+    if (
+        view.exception.entity_type == "invoice"
+        or view.source.source_type == "invoice"
+    ):
+        return InvoiceAgent(generate=generate)
+    return CatalogAgent(generate=generate)

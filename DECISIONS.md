@@ -100,6 +100,16 @@ existing source and creates no duplicate catalog/invoice rows or cases.
 File replacement/versioning is explicitly out of scope for this slice. Why:
 prevent duplicate cases and provide a real schema-upgrade path.
 
+### D-020 Agent observability + eval harness for S13 | 2026-12-16 | Accepted
+Decision: store per-run observability in a one-to-one `agent_observations`
+table linked to `agent_runs`: latency, provider/model, token counts, schema
+validity, and failure kind. Record cache hits as `agent.cache_hit` audit
+events. Add a 30-case labelled agent eval harness (`data/eval/
+agent_eval_cases.csv`) that runs deterministic fallback by default and only
+calls the LLM in explicit live mode. Human option acceptance and edit rates
+continue to come from approvals. Why: keep the run table lean, avoid accidental
+LLM spend on page render, and make routing/schema/fallback quality measurable.
+
 ## Superseded v2 decisions (kept for history)
 
 ### v2-1 Domain focus | Status: Superseded by SPEC v3 positioning

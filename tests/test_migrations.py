@@ -10,6 +10,7 @@ from services.db.migrations import alembic_config, run_migrations
 from services.db.session import resolve_database_url
 
 EXPECTED_TABLES = {
+    "agent_observations",
     "agent_runs",
     "approvals",
     "audit_events",
@@ -51,6 +52,7 @@ def test_postgres_offline_migration_compiles():
     assert "CREATE TABLE sources" in sql
     assert "uq_sources_content_hash_type" in sql
     assert "CREATE TABLE users" in sql
+    assert "CREATE TABLE agent_observations" in sql
 
 
 def test_postgres_urls_normalize_to_psycopg():

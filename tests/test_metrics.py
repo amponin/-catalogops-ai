@@ -6,7 +6,12 @@ from services.data_loader import load_demo_catalog
 from services.drafts import generate_supplier_draft
 from services.governance import record_approval
 from services.ingestion import ingest_catalog
-from services.metrics import evaluate_catalog_rules, get_metrics
+from services.metrics import (
+    evaluate_agents,
+    evaluate_catalog_rules,
+    get_metrics,
+    get_recent_agent_runs,
+)
 
 
 def test_empty_metrics_are_safe(session):
@@ -62,7 +67,21 @@ def test_metrics_track_cases_approvals_and_fallbacks(session, operator):
     assert metrics["agent_runs"] == 1
     assert metrics["fallback_rate"] == 1.0
     assert metrics["approved"] == 1
+    assert metrics["option_acceptance_rate"] == 1.0
+    assert metrics["avg_agent_latency_ms"] is not None
+    assert metrics["agent_failure_counts"] == [("runtime_error", 1)]
     assert metrics["drafts"] == 1
+
+    recent = get_recent_agent_runs(session)
+    assert len(recent) == 1
+    assert recent[0]["provider"] == "custom"
+    assert recent[0]["failure_kind"] == "runtime_error"
+
+    agent_eval = evaluate_agents(session=session)
+    assert agent_eval["case_count"] == 30
+    assert agent_eval["label_match_rate"] == 1.0
+    assert agent_eval["option_acceptance_rate"] == 1.0
+    assert agent_eval["human_edit_rate"] == 0.0
 
 
 def test_labelled_rule_eval_is_perfect_on_demo():

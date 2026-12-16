@@ -70,6 +70,7 @@ def generate_json(
     schema: type[SchemaT],
     *,
     system_prompt: str | None = None,
+    usage_out: dict[str, int | None] | None = None,
 ) -> SchemaT:
     """Call the configured provider, retrying once on invalid JSON."""
     config = get_llm_config()
@@ -99,6 +100,18 @@ def generate_json(
                 max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1200")),
                 response_format={"type": "json_object"},
             )
+            if usage_out is not None:
+                usage = getattr(response, "usage", None)
+                usage_out["prompt_tokens"] = getattr(
+                    usage,
+                    "prompt_tokens",
+                    None,
+                )
+                usage_out["completion_tokens"] = getattr(
+                    usage,
+                    "completion_tokens",
+                    None,
+                )
             content = response.choices[0].message.content or ""
             payload = json.loads(_strip_code_fence(content))
             return schema.model_validate(payload)

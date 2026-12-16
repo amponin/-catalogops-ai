@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.agents.schemas import AgentAnalysis
 from services.audit.repository import record_event
-from services.db.models import AgentRun, Proposal
+from services.db.models import AgentObservation, AgentRun, Proposal
 from services.governance.risk_router import effective_risk
 
 
@@ -30,6 +32,12 @@ def get_cached_run(
     )
     if run is None:
         return None
+    record_event(
+        session,
+        event_type="agent.cache_hit",
+        case_id=case_id,
+        payload={"agent_run_id": run.id, "agent": agent},
+    )
     return run, get_run_proposals(session, run.id)
 
 
@@ -42,6 +50,7 @@ def save_agent_run(
     analysis: AgentAnalysis,
     used_fallback: bool,
     error: str | None = None,
+    observation: dict[str, Any] | None = None,
 ) -> AgentRun:
     """Persist one analysis and its proposals, then audit the run."""
     run = AgentRun(
@@ -57,6 +66,20 @@ def save_agent_run(
     )
     session.add(run)
     session.flush()
+
+    details = observation or {}
+    session.add(
+        AgentObservation(
+            agent_run=run,
+            latency_ms=int(details.get("latency_ms") or 0),
+            provider=details.get("provider"),
+            model=details.get("model"),
+            prompt_tokens=details.get("prompt_tokens"),
+            completion_tokens=details.get("completion_tokens"),
+            schema_valid=details.get("schema_valid"),
+            failure_kind=details.get("failure_kind"),
+        )
+    )
 
     for option in analysis.proposals:
         risk = effective_risk(option.action)
@@ -90,6 +113,11 @@ def save_agent_run(
             "used_fallback": used_fallback,
             "proposal_count": len(analysis.proposals),
             "diagnosis": analysis.diagnosis,
+            "latency_ms": details.get("latency_ms"),
+            "provider": details.get("provider"),
+            "model": details.get("model"),
+            "failure_kind": details.get("failure_kind"),
+            "schema_valid": details.get("schema_valid"),
         },
     )
     return run

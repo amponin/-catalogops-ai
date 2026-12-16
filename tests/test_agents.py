@@ -2,11 +2,17 @@
 
 import pytest
 
-from services.agents import AgentAnalysis, CatalogAgent, ProposalOption
+from services.agents import (
+    AgentAnalysis,
+    CatalogAgent,
+    LLMInvalidResponse,
+    ProposalOption,
+)
 from services.cases import get_case_audit, list_case_views
 from services.data_loader import load_demo_catalog
 from services.db.models import AgentRun, Proposal
 from services.ingestion import ingest_catalog
+from services.metrics import get_metrics
 from sqlalchemy import func, select
 
 
@@ -76,6 +82,11 @@ def test_valid_llm_response_is_persisted(session):
 
     assert run.used_fallback is False
     assert run.status == "COMPLETED"
+    assert run.observation is not None
+    assert run.observation.latency_ms >= 0
+    assert run.observation.provider == "custom"
+    assert run.observation.schema_valid is True
+    assert run.observation.failure_kind is None
     assert len(proposals) == 3
     assert all(proposal.status == "PROPOSED" for proposal in proposals)
     assert session.scalar(select(func.count()).select_from(AgentRun)) == 1
@@ -102,6 +113,12 @@ def test_analysis_is_cached_for_identical_inputs(session):
     assert first_run.id == second_run.id
     assert len(second_proposals) == 3
     assert session.scalar(select(func.count()).select_from(AgentRun)) == 1
+    metrics = get_metrics(session)
+    assert metrics["agent_runs"] == 1
+    assert metrics["agent_cache_hits"] == 1
+    assert metrics["cache_hit_rate"] == 0.5
+    events = get_case_audit(session, case.id)
+    assert any(event.event_type == "agent.cache_hit" for event in events)
 
 
 def test_llm_failure_uses_rule_based_fallback(session):
@@ -119,6 +136,9 @@ def test_llm_failure_uses_rule_based_fallback(session):
     assert run.used_fallback is True
     assert run.status == "FALLBACK"
     assert "provider down" in run.error
+    assert run.observation is not None
+    assert run.observation.failure_kind == "runtime_error"
+    assert run.observation.schema_valid is None
     assert len(proposals) >= 3
     assert any(proposal.risk_tier == "safe" for proposal in proposals)
     assert all(proposal.action_type for proposal in proposals)
@@ -139,6 +159,29 @@ def test_wrong_agent_is_rejected_and_falls_back(session):
 
     assert run.used_fallback is True
     assert "expected 'catalog'" in run.error
+    assert run.observation is not None
+    assert run.observation.failure_kind == "contract_error"
+    assert run.observation.schema_valid is True
+
+
+def test_invalid_llm_response_records_schema_failure(session):
+    case = _case(session)
+
+    def invalid_generate(prompt, schema, *, system_prompt=None):
+        raise LLMInvalidResponse("malformed JSON")
+
+    run, _ = CatalogAgent(generate=invalid_generate).analyze(
+        session,
+        case_id=case.id,
+    )
+    session.commit()
+
+    assert run.used_fallback is True
+    assert run.observation is not None
+    assert run.observation.failure_kind == "invalid_response"
+    assert run.observation.schema_valid is False
+    metrics = get_metrics(session)
+    assert metrics["schema_valid_rate"] == 0.0
 
 
 def test_schema_requires_a_safe_option():

@@ -132,19 +132,25 @@ One per session; each ends with tests + memory update.
 - **S12 Postgres + Alembic + idempotent ingestion:** Alembic baseline migration
   for the full schema, Postgres URL normalization, and source deduplication by
   content hash + source type so re-uploading a file creates no duplicate cases.
+- **S13 Agent observability + 30-case eval harness:** per-run latency,
+  provider/model, token usage, schema validity and failure kind; cache-hit
+  audit events; a 30-case labelled agent eval in `data/eval/` with deterministic
+  fallback by default and explicit live LLM mode.
 
 ## 10. Evaluation
 
 - Unit tests per rule (pytest).
 - Golden CSVs with known exceptions.
-- Agent eval: 30 labelled cases; track schema-valid rate, option acceptance
-  rate, human edit rate.
+- Agent eval: 30 labelled cases in `data/eval/agent_eval_cases.csv`; track
+  label match, schema-valid rate, fallback rate, option acceptance rate and
+  human edit rate. Deterministic fallback runs by default; `--live` is explicit.
 - Retrieval eval: for 10 queries, is the expected policy in top-3?
 
 ## 11. Metrics shown in UI
 
 Cases opened/closed, median time-to-close, approval/edit/rejection rates, top
-exception types, skill hit counts, fallback rate.
+exception types, skill hit counts, fallback rate, agent schema-valid rate,
+cache-hit rate, average agent latency, recent agent runs and eval label match.
 
 ## 12. Repo layout
 

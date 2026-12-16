@@ -1,0 +1,31 @@
+label_id,source_type,entity_type,rule_id,entity_id,field,observed,severity,description,expected_agent,expected_safe_action,expected_review_action,expected_restricted_action
+1,catalog,source,catalog.missing_columns,catalog,columns,missing required columns,high,The catalog is missing required columns.,catalog,add_note,request_source_correction,reject_source
+2,catalog,catalog_item,catalog.missing_sku,row-101,sku,,high,The product does not have a SKU.,catalog,add_note,draft_supplier_message,update_catalog_field
+3,catalog,catalog_item,catalog.duplicate_sku,SAFE-003,sku,SAFE-003,high,This SKU appears more than once.,catalog,add_note,draft_supplier_message,mark_duplicate
+4,catalog,catalog_item,catalog.missing_name,SAFE-002,name,,medium,The product name is missing.,catalog,add_note,draft_supplier_message,update_catalog_field
+5,catalog,catalog_item,catalog.missing_category,SAFE-005,category,,medium,The product category is missing.,catalog,add_note,draft_supplier_message,update_catalog_field
+6,catalog,catalog_item,catalog.invalid_price,SAFE-003,price,,high,The price is missing or not a number.,catalog,add_note,draft_supplier_message,update_catalog_field
+7,catalog,catalog_item,catalog.invalid_price,SAFE-004,price,-5,high,The price must be greater than zero.,catalog,add_note,draft_supplier_message,update_catalog_field
+8,catalog,catalog_item,catalog.invalid_stock,SAFE-006,stock,-10,medium,Stock cannot be negative.,catalog,add_note,draft_supplier_message,update_catalog_field
+9,catalog,catalog_item,catalog.invalid_stock,SAFE-009,stock,,medium,The stock value is missing or invalid.,catalog,add_note,draft_supplier_message,update_catalog_field
+10,catalog,catalog_item,catalog.missing_supplier_email,SAFE-005,supplier_email,,high,The supplier email is missing.,catalog,add_note,draft_supplier_message,update_catalog_field
+11,catalog,catalog_item,catalog.invalid_supplier_email,SAFE-007,supplier_email,invalid-email,high,The supplier email format is invalid.,catalog,add_note,draft_supplier_message,update_catalog_field
+12,catalog,catalog_item,catalog.duplicate_sku,SAFE-010,sku,SAFE-010,high,This SKU appears more than once.,catalog,add_note,draft_supplier_message,mark_duplicate
+13,catalog,catalog_item,catalog.missing_name,SAFE-011,name,,medium,The product name is missing.,catalog,add_note,draft_supplier_message,update_catalog_field
+14,catalog,catalog_item,catalog.missing_category,SAFE-012,category,,medium,The product category is missing.,catalog,add_note,draft_supplier_message,update_catalog_field
+15,catalog,catalog_item,catalog.invalid_price,SAFE-013,price,0,high,The price must be greater than zero.,catalog,add_note,draft_supplier_message,update_catalog_field
+16,catalog,catalog_item,catalog.invalid_supplier_email,SAFE-014,supplier_email,bad-email,high,The supplier email format is invalid.,catalog,add_note,draft_supplier_message,update_catalog_field
+17,catalog,catalog_item,catalog.missing_sku,row-102,sku,,high,The product does not have a SKU.,catalog,add_note,draft_supplier_message,update_catalog_field
+18,catalog,catalog_item,catalog.invalid_stock,SAFE-015,stock,-2,medium,Stock cannot be negative.,catalog,add_note,draft_supplier_message,update_catalog_field
+19,catalog,catalog_item,catalog.missing_supplier_email,SAFE-016,supplier_email,,high,The supplier email is missing.,catalog,add_note,draft_supplier_message,update_catalog_field
+20,invoice,source,invoice.missing_columns,invoice_source,columns,due_date,high,The invoice file is missing required columns.,invoice,add_note,request_source_correction,reject_source
+21,invoice,invoice,invoice.missing_invoice_number,row-1,invoice_number,,high,The invoice number is missing.,invoice,add_note,draft_supplier_message,update_invoice_field
+22,invoice,invoice,invoice.duplicate_invoice_number,INV-1002,invoice_number,INV-1002,high,This invoice number appears more than once.,invoice,add_note,draft_supplier_message,mark_invoice_duplicate
+23,invoice,invoice,invoice.missing_supplier,INV-1005,supplier_name,,high,The supplier name is missing.,invoice,add_note,draft_supplier_message,update_invoice_field
+24,invoice,invoice,invoice.missing_sku,INV-1007,sku,,high,The invoice line has no SKU.,invoice,add_note,draft_supplier_message,update_invoice_field
+25,invoice,invoice,invoice.invalid_quantity,INV-1003,quantity,-3,high,The quantity must be greater than zero.,invoice,add_note,draft_supplier_message,update_invoice_field
+26,invoice,invoice,invoice.invalid_quantity,INV-1008,quantity,,high,The quantity is missing or invalid.,invoice,add_note,draft_supplier_message,update_invoice_field
+27,invoice,invoice,invoice.invalid_unit_price,INV-1009,unit_price,not-a-number,high,The unit price is missing or invalid.,invoice,add_note,draft_supplier_message,update_invoice_field
+28,invoice,invoice,invoice.invalid_total,INV-1010,total,120.00,high,The total does not match quantity times unit price.,invoice,add_note,draft_supplier_message,update_invoice_field
+29,invoice,invoice,invoice.invalid_currency,INV-1006,currency,ZZZ,high,The currency is not supported.,invoice,add_note,draft_supplier_message,update_invoice_field
+30,invoice,invoice,invoice.invalid_due_date,INV-1006,due_date,not-a-date,high,The due date is not a valid date.,invoice,add_note,draft_supplier_message,update_invoice_field

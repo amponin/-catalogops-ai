@@ -216,6 +216,32 @@ class AgentRun(Base):
     proposals: Mapped[list["Proposal"]] = relationship(
         back_populates="agent_run",
     )
+    observation: Mapped["AgentObservation | None"] = relationship(
+        back_populates="agent_run",
+        uselist=False,
+    )
+
+
+class AgentObservation(Base):
+    """Per-run latency, provider, token and failure diagnostics."""
+
+    __tablename__ = "agent_observations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    agent_run_id: Mapped[int] = mapped_column(
+        ForeignKey("agent_runs.id"),
+        unique=True,
+        index=True,
+    )
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    provider: Mapped[str | None] = mapped_column(String(50))
+    model: Mapped[str | None] = mapped_column(String(100))
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer)
+    schema_valid: Mapped[bool | None] = mapped_column()
+    failure_kind: Mapped[str | None] = mapped_column(String(50), index=True)
+
+    agent_run: Mapped[AgentRun] = relationship(back_populates="observation")
 
 
 class Proposal(Base):
