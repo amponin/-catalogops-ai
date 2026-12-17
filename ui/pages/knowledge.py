@@ -133,7 +133,7 @@ def render(_user: User) -> None:
                         for document in documents
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:

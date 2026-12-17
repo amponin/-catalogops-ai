@@ -9,28 +9,25 @@ Sections 1–4 are overwritten each session; section 5–6 are appended; section
 
 1. Current state (overwrite)
 Date: 2026-12-17
-Version: CatalogOps v3 + S11 auth/RBAC + S12 migrations/idempotency + S13 observability/eval + S14 skill feedback loop.
-Active slice: S14 complete.
-Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth/RBAC; S12 Alembic baseline, Postgres URL normalization/startup migrations, idempotent source ingestion, duplicate-upload warning; local password recovery CLI; S13 per-run `agent_observations`, cache-hit audit events, provider/failure metrics, recent-runs UI, 30-case labelled agent eval with deterministic fallback default and `--live` CLI; S14 `skill_matches` feedback table, idempotent match/proposal linking, ACCEPTED/EDITED/REJECTED outcomes on approvals, effectiveness/health stats, approved skills injected into future agent context, previous-version feedback to Ops Analyst, Skills/Metrics/case UI updates; docs/demo/deploy.
-Tests: 85 passed. AppTest smoke passed: login, case detail shows approved/matched skill outcomes, Skills page renders effectiveness tables, Metrics page renders skill approval/edit rates + pending matches. Existing SQLite DB copy auto-created `skill_matches` via init_db. Deterministic agent eval still 30/30.
+Version: CatalogOps v3 + S11 auth/RBAC + S12 migrations/idempotency + S13 observability/eval + S14 skill feedback loop + S15 UX/portfolio polish.
+Active slice: S15 complete.
+Done: DB models/session/audit; source registry; catalog + invoice ingestion; deterministic validation rules and v2 validator shim; case inbox/status/notes/audit; provider-agnostic LLM client; Catalog/Invoice/SupplierComms/OpsAnalyst agents with schemas, caching and fallback; risk router, approvals and code-applied actions; SQLite FTS5 retrieval with LIKE fallback and citations; invoice sample flow; supplier drafts (copy/export only); skill clustering/proposal/approval/versioning/hit counts; metrics + 9-label rule eval; S11 local scrypt auth/RBAC; S12 Alembic baseline, Postgres URL normalization/startup migrations, idempotent source ingestion, duplicate-upload warning; local password recovery CLI; S13 per-run `agent_observations`, cache-hit audit events, provider/failure metrics, recent-runs UI, 30-case labelled agent eval with deterministic fallback default and `--live` CLI; S14 `skill_matches` feedback table, idempotent match/proposal linking, ACCEPTED/EDITED/REJECTED outcomes on approvals, effectiveness/health stats, approved skills injected into future agent context, previous-version feedback to Ops Analyst, Skills/Metrics/case UI updates; S15 Overview landing page with workflow guide, workspace snapshot, idempotent demo-data shortcuts and navigation, friendlier fallback banner, Streamlit `width="stretch"` cleanup, refreshed docs/demo/deploy, GitHub Actions CI (pytest + deterministic eval).
+Tests: 87 passed. AppTest smoke passed: login → Overview renders and quick-loads demo catalog/invoices/knowledge (including idempotent reload) → navigates to Case inbox; Skills, Metrics, Supplier drafts and Knowledge render. Deterministic agent eval still 30/30. No schema changes.
 
 2. Next step (overwrite, must be concrete)
-Andrew reviews/tests S14 (Skills effectiveness/health, matched skill outcomes on a case, Metrics skill feedback). If no issues, commit/push as S14. Then start S15: UX/portfolio polish (demo narrative, docs, and final review of remaining production gaps).
+Andrew reviews/tests S15 (Overview landing, demo shortcuts, navigation, docs, CI workflow). If no issues, push as S15. Remaining production gaps: source replacement/versioning, OIDC/SSO, multi-tenancy, live Postgres integration test, live LLM eval.
 
 3. Files touched last session (overwrite)
 DECISIONS.md, SPEC.md, README.md, DEMO.md, DEPLOY.md, MEMORY.md
-migrations/versions/3ead8c2812d3_skill_matches.py (new)
-services/db/models.py, services/db/__init__.py
-services/skills/{feedback.py (new),service.py,__init__.py}
-services/governance/approval_service.py
-services/agents/{base.py,context.py,ops_analyst.py}
-services/metrics/service.py
-ui/pages/{skills.py,cases.py,metrics.py}
-tests/{test_skill_feedback.py (new),test_metrics.py,test_migrations.py}
+app.py
+services/overview.py (new)
+ui/pages/overview.py (new), admin.py, cases.py, drafts.py, intake.py, invoices.py, knowledge.py, metrics.py, skills.py
+tests/test_overview.py (new)
+.github/workflows/ci.yml (new)
 
 4. Open problems / blockers (overwrite)
-No code blockers; all 85 tests pass.
-S14 pushed to origin (`4470bab`).
+No code blockers; all 87 tests pass.
+S15 complete locally; not yet pushed.
 Live LLM eval (`--live`) has not been run against a real provider; deterministic eval and fake-generator schema tests pass.
 No live Postgres server available; Postgres path is verified via Alembic offline DDL compilation and URL normalization.
 Existing SQLite DBs created by create_all need `alembic stamp head` before future Alembic migrations; new tables are created by init_db/create_all.
@@ -76,6 +73,10 @@ Metrics page runs deterministic eval on render; avoid replacing it with live mod
 `SkillStats.health`: `new` when <3 decided, `healthy` when approval_rate >=0.75 and edit_rate <=0.25, otherwise `review`.
 `BaseAgent` injects approved skills via local import of `skill_context`; approving a skill changes the context hash and invalidates the next analysis cache once.
 `propose_skill` passes previous pattern stats to Ops Analyst as `previous_skill_feedback`; `SkillCandidate.active_skill_version` shows coverage.
+Overview is the default page; sidebar radio key is `workspace_page`; pages navigate by setting that key via button callbacks.
+Overview demo buttons reuse `ingest_catalog` (`filename="demo_catalog.csv"`), `ingest_invoices` (`filename="sample_invoices.csv"`) and `seed_demo_knowledge`, so duplicate reloads stay idempotent.
+UI uses `width="stretch"` instead of deprecated `use_container_width=True` (Streamlit 1.68.0 installed).
+CI runs `pytest -q` and deterministic `scripts/run_agent_eval.py` only; never `--live`.
 
 6. Session log (append, one line each: date | slice | result | tests)
 2026-12-13 | docs | created | n/a
@@ -96,10 +97,11 @@ Metrics page runs deterministic eval on render; avoid replacing it with live mod
 2026-12-17 | S13 | pushed | 79 passed
 2026-12-17 | S14 | complete | 85 passed
 2026-12-17 | S14 | pushed | 85 passed
+2026-12-17 | S15 | complete | 87 passed
 
 7. Permanent facts
 Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Alembic, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.
-Hard rules: see AGENTS.md. Decisions: DECISIONS.md D-001..D-021.
+Hard rules: see AGENTS.md. Decisions: DECISIONS.md D-001..D-022.
 Existing repo: github.com/brosq6168/-catalogops-ai (v2: app.py, services/ai_assistant.py, validation_rules.py, validator.py, tests/test_validator.py).
 Goal: portfolio piece for AI Operations roles (Droppe-style: agents propose, humans close cases, repeated issues become skills).
 Budget: DeepSeek free model credits on OpenCode; LLM calls on demand, cached, compact context.

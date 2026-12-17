@@ -16,6 +16,7 @@ from ui.pages import (
     knowledge,
     login,
     metrics,
+    overview,
     skills,
 )
 
@@ -52,15 +53,16 @@ if user is None:
     st.stop()
 
 st.title("CatalogOps AI")
-st.subheader("Human-in-the-loop catalog & order operations desk")
+st.caption("Human-in-the-loop catalog & order operations desk")
 
 ai_status = get_llm_mode()
 if "Production" in ai_status:
-    st.success(f"🤖 Connected: {ai_status}")
+    st.success(f"🤖 Connected · {ai_status}")
 else:
-    st.warning(f"⚠️ Failover Activated: {ai_status}")
+    st.info(f"🧭 Rule-based fallback active · {ai_status}")
 
 PAGES = {
+    "Overview": overview.render,
     "Case inbox": cases.render,
     "Data intake": intake.render,
     "Invoice intake": invoices.render,
@@ -72,7 +74,15 @@ PAGES = {
 if can(user, "user.manage"):
     PAGES["Users"] = admin.render
 
-selected_page = st.sidebar.radio("Workspace", list(PAGES))
+page_names = list(PAGES)
+if st.session_state.get("workspace_page") not in page_names:
+    st.session_state["workspace_page"] = page_names[0]
+
+selected_page = st.sidebar.radio(
+    "Workspace",
+    page_names,
+    key="workspace_page",
+)
 
 st.sidebar.divider()
 st.sidebar.caption(f"Signed in as {user.display_name}")

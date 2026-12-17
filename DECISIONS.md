@@ -119,6 +119,15 @@ are shown in Skills and Metrics. Previous-version stats are passed to Ops
 Analyst when proposing a new version. Why: close the learning loop from human
 decisions back into future analysis without allowing autonomous application.
 
+### D-022 UX & portfolio polish for S15 | 2026-12-17 | Accepted
+Decision: make Overview the default landing page with a read-only workspace
+snapshot, a four-step workflow guide, explicit demo-data loading buttons and
+role-aware navigation shortcuts. Demo shortcuts reuse idempotent ingestion and
+knowledge-seeding services; they never bypass approvals or write proposals.
+Refresh docs and add CI that runs pytest plus the deterministic 30-case agent
+eval only (never `--live`). Why: improve first-run and demo clarity and make
+portfolio quality checks visible without changing schema or safety boundaries.
+
 ## Superseded v2 decisions (kept for history)
 
 ### v2-1 Domain focus | Status: Superseded by SPEC v3 positioning

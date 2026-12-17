@@ -36,7 +36,7 @@ def render(_user: User) -> None:
                     for draft in drafts
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 

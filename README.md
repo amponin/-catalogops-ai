@@ -12,6 +12,9 @@ recall.
 
 ## What the app does
 
+- **Overview:** the landing page explains the four-step workflow, shows a live
+  workspace snapshot (open/closed cases, sources, knowledge, skills, drafts),
+  and offers one-click idempotent demo-data loading plus page shortcuts.
 - **Intake:** upload catalog or invoice CSVs (or load the bundled demo files).
   Sources are registered with filename, hash, row count and timestamp.
   Re-uploading identical content reuses the existing source and creates no
@@ -86,7 +89,7 @@ flowchart TD
 - Alembic migrations for the full schema; Postgres startups run `upgrade head`
 - Pydantic v2 response contracts
 - OpenAI-compatible client with configurable provider
-- Pytest
+- Pytest + GitHub Actions CI (tests and deterministic agent eval)
 
 ## Project structure
 
@@ -107,6 +110,7 @@ catalogops-ai/
 │   ├── metrics/              # dashboard metrics, rule eval + 30-case agent eval
 │   ├── auth/                 # local login, roles, permission checks
 │   ├── db/                   # SQLAlchemy models, engine/session helpers
+│   ├── overview.py           # workspace snapshot for the Overview page
 │   ├── ai_assistant.py       # legacy v2 compatibility path + generate_json
 │   └── validator.py          # v2-compatible validation shim
 ├── data/
@@ -120,6 +124,7 @@ catalogops-ai/
 ├── alembic.ini
 ├── scripts/                  # local recovery + agent eval CLI
 ├── tests/
+├── .github/workflows/ci.yml  # pytest + deterministic agent eval
 ├── AGENTS.md  SPEC.md  DECISIONS.md  SKILLS.md  MEMORY.md
 ├── DEMO.md  DEPLOY.md  README.md
 └── requirements.txt
@@ -228,16 +233,17 @@ Quick path:
 
 1. Sign in as an administrator; create operator/reviewer accounts in **Users**
    if you want to demonstrate separation of duties.
-2. **Data intake** → `Load demo catalog` (9 products, 9 cases).
-3. **Invoice intake** → `Load demo invoices` (7 lines, 8 cases).
-4. **Knowledge** → `Load demo knowledge` (10 policy/playbook/note docs).
-5. **Case inbox** → select a case → `Analyze with ... agent`.
-6. Review retrieved snippets and proposals; approve a restricted action after
+2. **Overview** → use the quick-start buttons to load the demo catalog
+   (9 products, 9 cases), demo invoices (7 lines, 8 cases) and demo knowledge
+   (10 policy/playbook/note docs). The same buttons are available on the intake
+   and Knowledge pages.
+3. **Case inbox** → select a case → `Analyze with ... agent`.
+4. Review retrieved snippets and proposals; approve a restricted action after
    editing the payload and adding a reason.
-7. **Generate supplier draft**; review/download in **Supplier drafts**.
-8. **Metrics** → check counts, rates, agent observability, rule eval and the
+5. **Generate supplier draft**; review/download in **Supplier drafts**.
+6. **Metrics** → check counts, rates, agent observability, rule eval and the
    30-case agent eval.
-9. **Skills** → after 5 resolved cases with the same rule + action, propose,
+7. **Skills** → after 5 resolved cases with the same rule + action, propose,
    approve and version a skill; later cases record matched outcomes and skill
    effectiveness.
 
@@ -247,7 +253,11 @@ Quick path:
 .venv/bin/python -m pytest -q
 ```
 
-Current suite: **85 tests passing**.
+Current suite: **87 tests passing**.
+
+GitHub Actions runs the same test command plus the deterministic 30-case agent
+eval on every push and pull request. CI never runs `--live`, so it cannot spend
+provider credits.
 
 Coverage includes:
 

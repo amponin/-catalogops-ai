@@ -127,7 +127,7 @@ def render(_user: User) -> None:
             "No duplicate rows or cases were created."
         )
         st.markdown("### Catalog preview")
-        st.dataframe(catalog, use_container_width=True)
+        st.dataframe(catalog, width="stretch")
         st.info("Open **Case inbox** to work the existing cases.")
         st.stop()
 
@@ -162,7 +162,7 @@ def render(_user: User) -> None:
         st.metric("Resolved", status_counts.get("Resolved", 0))
 
     st.markdown("### Catalog preview")
-    st.dataframe(catalog, use_container_width=True)
+    st.dataframe(catalog, width="stretch")
 
     st.markdown("### Exception review")
 
@@ -217,7 +217,7 @@ def render(_user: User) -> None:
 
     st.dataframe(
         filtered,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -372,7 +372,7 @@ def render(_user: User) -> None:
 
         st.dataframe(
             reviewed_df,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     else:

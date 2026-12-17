@@ -101,7 +101,7 @@ def render(user: User) -> None:
                     for account in users
                 ]
             ),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 

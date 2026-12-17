@@ -56,7 +56,7 @@ def render(user: User) -> None:
                         for candidate in candidates
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -124,7 +124,7 @@ def render(user: User) -> None:
                         for skill in skills
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -177,7 +177,7 @@ def render(user: User) -> None:
                             for item in recent_matches
                         ]
                     ),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                 )
             if skill.examples_json:

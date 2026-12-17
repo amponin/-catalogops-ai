@@ -109,7 +109,7 @@ def render(user: User) -> None:
         ]
         st.dataframe(
             pd.DataFrame(rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -473,7 +473,7 @@ def render(user: User) -> None:
         ]
         st.dataframe(
             pd.DataFrame(audit_rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 

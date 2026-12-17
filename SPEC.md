@@ -140,6 +140,11 @@ One per session; each ends with tests + memory update.
   human outcomes (`ACCEPTED` / `EDITED` / `REJECTED`), effectiveness and health
   stats, approved skills in future agent context, and previous-version feedback
   passed to Ops Analyst for new versions.
+- **S15 UX & portfolio polish:** Overview landing page with workflow guide,
+  read-only workspace snapshot, idempotent demo-data shortcuts and page
+  navigation; clearer AI-mode banner; consistent Streamlit width API; refreshed
+  README, DEMO and DEPLOY narrative; CI workflow running tests and the
+  deterministic agent eval without live LLM calls.
 
 ## 10. Evaluation
 

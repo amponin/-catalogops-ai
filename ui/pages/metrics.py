@@ -67,7 +67,7 @@ def render(_user: User) -> None:
                         )
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
@@ -82,7 +82,7 @@ def render(_user: User) -> None:
                         for rule_id, count in metrics["top_rules"]
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
@@ -161,7 +161,7 @@ def render(_user: User) -> None:
                         ]
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         if metrics["agent_failure_counts"]:
@@ -197,7 +197,7 @@ def render(_user: User) -> None:
                         for run in recent_runs
                     ]
                 ),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 

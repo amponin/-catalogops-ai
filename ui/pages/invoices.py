@@ -90,7 +90,7 @@ def render(_user: User) -> None:
             "No duplicate rows or cases were created."
         )
         st.markdown("#### Invoice preview")
-        st.dataframe(invoices, use_container_width=True)
+        st.dataframe(invoices, width="stretch")
         st.info("Open **Case inbox** to work the existing cases.")
         return
 
@@ -103,7 +103,7 @@ def render(_user: User) -> None:
         st.metric("Cases created", len(exceptions))
 
     st.markdown("#### Invoice preview")
-    st.dataframe(invoices, use_container_width=True)
+    st.dataframe(invoices, width="stretch")
 
     st.markdown("#### Invoice exceptions")
     if not exceptions:
@@ -118,7 +118,7 @@ def render(_user: User) -> None:
         frame["observed"] = frame["observed"].map(
             lambda value: "" if value is None else str(value)
         )
-    st.dataframe(frame, use_container_width=True, hide_index=True)
+    st.dataframe(frame, width="stretch", hide_index=True)
 
     st.download_button(
         "Download invoice exception report",

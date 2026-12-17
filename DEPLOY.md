@@ -38,7 +38,7 @@ deterministic templates.
 
    Leave `DEEPSEEK_API_KEY` empty to run the deterministic fallback demo.
 4. Deploy. Confirm the app header shows either `Production Mode` or
-   `Failover Activated`, and sign in as the bootstrap administrator.
+   `Rule-based fallback active`, and sign in as the bootstrap administrator.
 
 ### Persistent database on Streamlit Cloud
 
@@ -83,8 +83,9 @@ back from SQLite FTS5 to the LIKE search path on Postgres.
 ## Post-deploy smoke test
 
 1. Open the app; sign in with the bootstrap administrator (or create the first
-   admin), then confirm no exception banner and the AI mode badge.
-2. **Data intake** → `Load demo catalog` → open **Case inbox** and confirm
+   admin), then confirm the **Overview** page renders the workflow guide,
+   workspace snapshot and quick-start buttons with the AI mode badge.
+2. **Overview** → `Load demo catalog` → open **Case inbox** and confirm
    cases exist.
 3. **Case inbox** → `Analyze with Catalog agent` → confirm proposals and
    retrieved snippets render.
@@ -123,3 +124,5 @@ back from SQLite FTS5 to the LIKE search path on Postgres.
 - Deterministic agent eval is safe to run in deploys/CI:
   `.venv/bin/python scripts/run_agent_eval.py`. Only use `--live` when you
   intend to spend provider credits; it makes one LLM call per labelled case.
+- GitHub Actions (`.github/workflows/ci.yml`) runs `pytest -q` and the
+  deterministic 30-case eval on push and pull request. CI never runs `--live`.
