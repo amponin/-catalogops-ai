@@ -30,7 +30,7 @@ tests/{test_skill_feedback.py (new),test_metrics.py,test_migrations.py}
 
 4. Open problems / blockers (overwrite)
 No code blockers; all 85 tests pass.
-S14 committed locally; not pushed unless Andrew asks.
+S14 pushed to origin (`4470bab`).
 Live LLM eval (`--live`) has not been run against a real provider; deterministic eval and fake-generator schema tests pass.
 No live Postgres server available; Postgres path is verified via Alembic offline DDL compilation and URL normalization.
 Existing SQLite DBs created by create_all need `alembic stamp head` before future Alembic migrations; new tables are created by init_db/create_all.
@@ -95,6 +95,7 @@ Metrics page runs deterministic eval on render; avoid replacing it with live mod
 2026-12-16 | S13 | complete | 79 passed
 2026-12-17 | S13 | pushed | 79 passed
 2026-12-17 | S14 | complete | 85 passed
+2026-12-17 | S14 | pushed | 85 passed
 
 7. Permanent facts
 Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Alembic, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.
