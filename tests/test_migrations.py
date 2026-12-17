@@ -20,6 +20,7 @@ EXPECTED_TABLES = {
     "invoices",
     "knowledge_docs",
     "proposals",
+    "skill_matches",
     "skills",
     "sources",
     "supplier_drafts",
@@ -53,6 +54,7 @@ def test_postgres_offline_migration_compiles():
     assert "uq_sources_content_hash_type" in sql
     assert "CREATE TABLE users" in sql
     assert "CREATE TABLE agent_observations" in sql
+    assert "CREATE TABLE skill_matches" in sql
 
 
 def test_postgres_urls_normalize_to_psycopg():

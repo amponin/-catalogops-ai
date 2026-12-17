@@ -96,6 +96,9 @@ back from SQLite FTS5 to the LIKE search path on Postgres.
 6. **Metrics** → confirm the rule eval reads 100% precision and recall, the
    30-case deterministic agent eval reads 100% label match, and the agent
    observability section shows the analysis run latency/fallback details.
+7. **Skills** → after a skill is approved and matched, confirm effectiveness
+   counts and health render; approving/editing/rejecting the matched proposal
+   updates accepted/edited/rejected feedback.
 
 ## Operational notes
 

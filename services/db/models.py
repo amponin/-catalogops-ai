@@ -432,6 +432,44 @@ class Skill(Base):
     )
 
 
+class SkillMatch(Base):
+    """One approved skill matched to a case, with its human outcome."""
+
+    __tablename__ = "skill_matches"
+    __table_args__ = (UniqueConstraint("skill_id", "case_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id"),
+        index=True,
+    )
+    case_id: Mapped[int] = mapped_column(
+        ForeignKey("cases.id"),
+        index=True,
+    )
+    proposal_id: Mapped[int | None] = mapped_column(
+        ForeignKey("proposals.id"),
+        index=True,
+    )
+    action_type: Mapped[str] = mapped_column(String(100), index=True)
+    outcome: Mapped[str] = mapped_column(
+        String(30),
+        default="PENDING",
+        index=True,
+    )
+    matched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    skill: Mapped[Skill] = relationship()
+    case: Mapped[Case] = relationship()
+    proposal: Mapped[Proposal | None] = relationship()
+
+
 class AuditEvent(Base):
     """Append-only record of every state change."""
 

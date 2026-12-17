@@ -93,6 +93,13 @@ def record_approval(
                 "edited_payload": edited_payload,
             },
         )
+        from services.skills.feedback import record_skill_feedback
+
+        record_skill_feedback(
+            session,
+            proposal=proposal,
+            approval=approval,
+        )
         session.flush()
     return approval, result
 

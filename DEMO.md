@@ -31,7 +31,8 @@ starting the app. For separation-of-duties, create an operator and reviewer in
 
 - Open **Supplier drafts** to show the stored draft and export.
 - Open **Skills** after resolving 5 cases with the same rule and action to
-  propose, approve and version a skill.
+  propose, approve and version a skill. Then analyze and decide a later case to
+  show the skill's accepted/edited/rejected feedback and health stats.
 - Open **Metrics** after an execution with no API key to show the fallback
   rate.
 

@@ -13,6 +13,7 @@ def build_case_context(
     view: CaseView,
     *,
     retrieved: list[dict[str, Any]] | None = None,
+    skills: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Return the small evidence payload sent to an agent."""
     return {
@@ -36,6 +37,7 @@ def build_case_context(
             "row_count": view.source.row_count,
         },
         "retrieved": retrieved or [],
+        "skills": skills or [],
     }
 
 

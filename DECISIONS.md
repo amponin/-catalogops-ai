@@ -110,6 +110,15 @@ calls the LLM in explicit live mode. Human option acceptance and edit rates
 continue to come from approvals. Why: keep the run table lean, avoid accidental
 LLM spend on page render, and make routing/schema/fallback quality measurable.
 
+### D-021 Skill feedback loop for S14 | 2026-12-17 | Accepted
+Decision: record each approved-skill match in `skill_matches`, idempotent per
+skill + case and linked to the matching proposal. Capture the human outcome on
+that proposal as `ACCEPTED`, `EDITED`, or `REJECTED`. Approved skills are
+injected into future agent context; effectiveness and a `review` health flag
+are shown in Skills and Metrics. Previous-version stats are passed to Ops
+Analyst when proposing a new version. Why: close the learning loop from human
+decisions back into future analysis without allowing autonomous application.
+
 ## Superseded v2 decisions (kept for history)
 
 ### v2-1 Domain focus | Status: Superseded by SPEC v3 positioning

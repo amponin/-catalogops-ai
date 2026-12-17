@@ -31,13 +31,16 @@ class OpsAnalystAgent:
         action_type: str,
         case_count: int,
         examples: list[dict[str, Any]],
+        feedback: dict[str, Any] | None = None,
     ) -> SkillProposalOutput:
-        context = {
+        context: dict[str, Any] = {
             "rule_id": rule_id,
             "action_type": action_type,
             "resolved_case_count": case_count,
             "examples": examples,
         }
+        if feedback:
+            context["previous_skill_feedback"] = feedback
         prompt = (
             PROMPT_PATH.read_text(encoding="utf-8")
             + "\n\nPATTERN CONTEXT\n"

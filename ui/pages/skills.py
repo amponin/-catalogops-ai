@@ -11,6 +11,8 @@ from services.db.models import User
 from services.skills import (
     approve_skill,
     find_skill_candidates,
+    get_skill_stats_map,
+    list_skill_matches_for_skill,
     list_skills,
     propose_skill,
     reject_skill,
@@ -41,6 +43,11 @@ def render(user: User) -> None:
                             "Rule": candidate.rule_id,
                             "Action": candidate.action_type,
                             "Resolved cases": candidate.case_count,
+                            "Approved version": (
+                                f"v{candidate.active_skill_version}"
+                                if candidate.active_skill_version
+                                else ""
+                            ),
                             "Examples": ", ".join(
                                 f"#{case_id}"
                                 for case_id in candidate.example_case_ids
@@ -86,6 +93,10 @@ def render(user: User) -> None:
         if not skills:
             st.info("No skills yet.")
         else:
+            stats_by_id = get_skill_stats_map(
+                session,
+                [skill.id for skill in skills],
+            )
             st.dataframe(
                 pd.DataFrame(
                     [
@@ -95,7 +106,18 @@ def render(user: User) -> None:
                             "Version": skill.version,
                             "Status": skill.status,
                             "Risk": skill.risk_tier,
-                            "Hits": skill.hit_count,
+                            "Hits": stats_by_id[skill.id].hits,
+                            "Accepted": stats_by_id[skill.id].accepted,
+                            "Edited": stats_by_id[skill.id].edited,
+                            "Rejected": stats_by_id[skill.id].rejected,
+                            "Pending": stats_by_id[skill.id].pending,
+                            "Approval": _percent(
+                                stats_by_id[skill.id].approval_rate
+                            ),
+                            "Edit rate": _percent(
+                                stats_by_id[skill.id].edit_rate
+                            ),
+                            "Health": stats_by_id[skill.id].health,
                             "Rule": skill.source_rule_id or "",
                             "Action": skill.action_type or "",
                         }
@@ -118,10 +140,46 @@ def render(user: User) -> None:
                 ),
             )
             skill = skill_by_id[selected_skill_id]
+            stats = stats_by_id[skill.id]
             st.write(f"**Risk:** {skill.risk_tier}")
             st.write(f"**Trigger:** {json.dumps(skill.trigger_json)}")
             st.write(f"**Action:** {json.dumps(skill.action_json)}")
-            st.write(f"**Hit count:** {skill.hit_count}")
+            st.write(
+                f"**Effectiveness:** {stats.hits} hits · "
+                f"{stats.accepted} accepted · {stats.edited} edited · "
+                f"{stats.rejected} rejected · {stats.pending} pending"
+            )
+            st.write(
+                f"**Approval rate:** {_percent(stats.approval_rate)} · "
+                f"**Edit rate:** {_percent(stats.edit_rate)} · "
+                f"**Health:** {stats.health}"
+            )
+            if stats.health == "review":
+                st.warning(
+                    "This skill is frequently edited or rejected; "
+                    "consider revising it in a new version."
+                )
+            recent_matches = list_skill_matches_for_skill(
+                session,
+                skill.id,
+            )
+            if recent_matches:
+                st.caption("Recent skill matches")
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Case": item["case_id"],
+                                "Action": item["action_type"],
+                                "Outcome": item["outcome"],
+                                "Proposal": item["proposal_id"] or "",
+                            }
+                            for item in recent_matches
+                        ]
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                )
             if skill.examples_json:
                 st.json(skill.examples_json)
 
@@ -173,3 +231,7 @@ def render(user: User) -> None:
 
     if changed:
         st.rerun()
+
+
+def _percent(value: float | None) -> str:
+    return f"{value:.0%}" if value is not None else "n/a"

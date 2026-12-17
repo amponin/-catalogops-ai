@@ -136,6 +136,10 @@ One per session; each ends with tests + memory update.
   provider/model, token usage, schema validity and failure kind; cache-hit
   audit events; a 30-case labelled agent eval in `data/eval/` with deterministic
   fallback by default and explicit live LLM mode.
+- **S14 Skill feedback loop:** idempotent skill matches linked to proposals,
+  human outcomes (`ACCEPTED` / `EDITED` / `REJECTED`), effectiveness and health
+  stats, approved skills in future agent context, and previous-version feedback
+  passed to Ops Analyst for new versions.
 
 ## 10. Evaluation
 
@@ -149,8 +153,9 @@ One per session; each ends with tests + memory update.
 ## 11. Metrics shown in UI
 
 Cases opened/closed, median time-to-close, approval/edit/rejection rates, top
-exception types, skill hit counts, fallback rate, agent schema-valid rate,
-cache-hit rate, average agent latency, recent agent runs and eval label match.
+exception types, skill hit counts, skill approval/edit rates and health flags,
+fallback rate, agent schema-valid rate, cache-hit rate, average agent latency,
+recent agent runs and eval label match.
 
 ## 12. Repo layout
 

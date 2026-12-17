@@ -51,7 +51,13 @@ class BaseAgent(ABC):
         if view is None:
             raise ValueError(f"Case {case_id} not found")
 
-        context = build_case_context(view, retrieved=retrieved)
+        from services.skills.feedback import skill_context
+
+        context = build_case_context(
+            view,
+            retrieved=retrieved,
+            skills=skill_context(session, view.exception.rule_id),
+        )
         input_hash = hash_context(context)
 
         cached = get_cached_run(

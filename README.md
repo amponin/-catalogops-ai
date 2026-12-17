@@ -38,13 +38,15 @@ recall.
   is sent automatically.
 - **Knowledge:** policy/playbook/supplier notes are searched with FTS5 plus
   metadata filters, returning citable snippets.
-- **Skills:** resolved cases with the same rule and approved action are
-  clustered. At 5 or more, Ops Analyst proposes a skill; approval versions it
-  and later case matching increments its hit counter.
+- **Skills feedback loop:** resolved cases with the same rule and approved
+  action are clustered. At 5 or more, Ops Analyst proposes a skill; approval
+  versions it. Matching is idempotent per case, approval outcomes are recorded
+  as accepted/edited/rejected, approved skills are injected into future agent
+  context, and effectiveness/health stats feed new-version proposals.
 - **Metrics:** cases opened/closed, median time-to-close, approval/edit/rejection
-  rates, top exception types, fallback rate, skill hits, agent observability
-  (schema-valid rate, latency, cache hits, recent runs), rule precision/recall
-  and the 30-case agent eval.
+  rates, top exception types, fallback rate, skill hits/approval/edit rates and
+  health flags, agent observability (schema-valid rate, latency, cache hits,
+  recent runs), rule precision/recall and the 30-case agent eval.
 
 ## Safety invariants
 
@@ -236,7 +238,8 @@ Quick path:
 8. **Metrics** → check counts, rates, agent observability, rule eval and the
    30-case agent eval.
 9. **Skills** → after 5 resolved cases with the same rule + action, propose,
-   approve and version a skill.
+   approve and version a skill; later cases record matched outcomes and skill
+   effectiveness.
 
 ## Tests and evaluation
 
@@ -244,7 +247,7 @@ Quick path:
 .venv/bin/python -m pytest -q
 ```
 
-Current suite: **79 tests passing**.
+Current suite: **85 tests passing**.
 
 Coverage includes:
 
@@ -261,7 +264,9 @@ Coverage includes:
 - FTS5 retrieval with metadata filters and 10-query top-3 retrieval eval
 - invoice rules, Invoice agent, source-level routing and approved corrections
 - supplier draft fallback, caching and no-send guarantee
-- skill clustering, proposal, approval, versioning and hit counts
+- skill clustering, proposal, approval, versioning, idempotent matching and
+  hit counts
+- skill feedback outcomes, effectiveness/health stats and context injection
 - metrics, observability and a labelled catalog rule eval (precision/recall/F1)
 
 The rule eval currently scores **1.0 precision / 1.0 recall** on the 9 labelled
@@ -293,5 +298,7 @@ exist because those actions are intentionally not implemented.
 - No real outbound messaging or payment execution, by design.
 - Live agent eval is explicit and not run in CI; schema-valid rates depend on
   the configured provider and model.
+- Skill proposals remain human-triggered; feedback flags a skill for review but
+  never auto-creates a new version or applies an action.
 - The **Data intake** page keeps the v2 session-state exception review for
   compatibility; the v3 **Case inbox** is the primary workflow.

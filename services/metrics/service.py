@@ -17,6 +17,7 @@ from services.db.models import (
     ExceptionRecord,
     Proposal,
     Skill,
+    SkillMatch,
     SupplierDraft,
 )
 
@@ -106,6 +107,22 @@ def get_metrics(session: Session) -> dict[str, Any]:
         .group_by(AgentObservation.provider, AgentObservation.model)
         .order_by(func.count().desc())
     ).all()
+    skill_outcome_rows = session.execute(
+        select(SkillMatch.outcome, func.count()).group_by(SkillMatch.outcome)
+    ).all()
+    skill_outcomes = {
+        outcome: count for outcome, count in skill_outcome_rows
+    }
+    skill_decided = sum(
+        count
+        for outcome, count in skill_outcomes.items()
+        if outcome in {"ACCEPTED", "EDITED", "REJECTED"}
+    )
+    skill_approved = (
+        skill_outcomes.get("ACCEPTED", 0)
+        + skill_outcomes.get("EDITED", 0)
+    )
+    skill_edited = skill_outcomes.get("EDITED", 0)
 
     return {
         "cases_total": session.scalar(
@@ -160,6 +177,16 @@ def get_metrics(session: Session) -> dict[str, Any]:
             select(func.coalesce(func.sum(Skill.hit_count), 0))
         )
         or 0,
+        "skill_outcomes": skill_outcomes,
+        "skill_pending": skill_outcomes.get("PENDING", 0),
+        "skill_approval_rate": (
+            _rate(skill_approved, skill_decided)
+            if skill_decided
+            else None
+        ),
+        "skill_edit_rate": (
+            _rate(skill_edited, skill_decided) if skill_decided else None
+        ),
         "drafts": session.scalar(
             select(func.count()).select_from(SupplierDraft)
         )

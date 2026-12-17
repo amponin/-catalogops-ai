@@ -28,7 +28,11 @@ from services.governance import (
     record_approval,
 )
 from services.retrieval import retrieve_for_case
-from services.skills import match_skills_for_case
+from services.skills import (
+    approved_skills_for_rule,
+    list_skill_matches_for_case,
+    match_skills_for_case,
+)
 
 CASE_STATUSES = list(ALLOWED_TRANSITIONS)
 SEVERITIES = ["high", "medium", "low"]
@@ -157,6 +161,19 @@ def render(user: User) -> None:
             else:
                 st.caption("No matching knowledge documents.")
 
+            approved_skills = approved_skills_for_rule(
+                session,
+                view.exception.rule_id,
+            )
+            if approved_skills:
+                st.caption(
+                    "Approved skills for this rule: "
+                    + ", ".join(
+                        f"skill:{skill.id} {skill.name} v{skill.version}"
+                        for skill in approved_skills
+                    )
+                )
+
         changed = False
 
         with right:
@@ -224,7 +241,10 @@ def render(user: User) -> None:
         }
         agent_label = (
             "Invoice"
-            if view.exception.entity_type == "invoice"
+            if (
+                view.exception.entity_type == "invoice"
+                or view.source.source_type == "invoice"
+            )
             else "Catalog"
         )
         if st.button(
@@ -281,6 +301,19 @@ def render(user: User) -> None:
                     f"{observation.model or 'n/a'} · "
                     f"schema valid: {observation.schema_valid}"
                 )
+
+            skill_matches = list_skill_matches_for_case(
+                session,
+                view.case.id,
+            )
+            if skill_matches:
+                st.markdown("##### Matched skills")
+                for item in skill_matches:
+                    st.caption(
+                        f"skill:{item['skill_id']} {item['name']} "
+                        f"v{item['version']} · {item['action_type']} · "
+                        f"outcome: {item['outcome']}"
+                    )
 
             proposals = get_run_proposals(session, latest_run.id)
             for proposal in proposals:

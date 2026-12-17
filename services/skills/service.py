@@ -19,10 +19,12 @@ from services.db.models import (
     ExceptionRecord,
     Proposal,
     Skill,
+    SkillMatch,
     User,
     utcnow,
 )
 from services.governance.risk_router import effective_risk
+from services.skills.feedback import get_skill_stats, outcome_for_approval
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,7 @@ class SkillCandidate:
     action_type: str
     case_count: int
     example_case_ids: list[int]
+    active_skill_version: int | None = None
 
 
 def find_skill_candidates(
@@ -73,12 +76,22 @@ def find_skill_candidates(
             .order_by(Case.id)
             .limit(3)
         )
+        active = session.scalar(
+            select(Skill)
+            .where(
+                Skill.status == "APPROVED",
+                Skill.source_rule_id == rule_id,
+                Skill.action_type == action_type,
+            )
+            .order_by(Skill.version.desc())
+        )
         candidates.append(
             SkillCandidate(
                 rule_id=rule_id,
                 action_type=action_type,
                 case_count=case_count,
                 example_case_ids=list(session.scalars(example_statement)),
+                active_skill_version=active.version if active else None,
             )
         )
     return candidates
@@ -95,20 +108,6 @@ def propose_skill(
     if risk == "forbidden":
         raise ValueError("Forbidden actions cannot become skills")
 
-    examples = _example_context(session, candidate.example_case_ids)
-    output = OpsAnalystAgent(generate=generate).propose(
-        rule_id=candidate.rule_id,
-        action_type=candidate.action_type,
-        case_count=candidate.case_count,
-        examples=examples,
-    )
-
-    previous = session.scalar(
-        select(Skill)
-        .where(Skill.name == output.name)
-        .order_by(Skill.version.desc())
-    )
-    name = output.name
     pattern_match = session.scalar(
         select(Skill)
         .where(
@@ -117,6 +116,36 @@ def propose_skill(
         )
         .order_by(Skill.id.desc())
     )
+    feedback: dict[str, Any] | None = None
+    if pattern_match is not None:
+        stats = get_skill_stats(session, pattern_match.id)
+        if stats is not None:
+            feedback = {
+                "previous_version": pattern_match.version,
+                "hits": stats.hits,
+                "accepted": stats.accepted,
+                "edited": stats.edited,
+                "rejected": stats.rejected,
+                "approval_rate": stats.approval_rate,
+                "edit_rate": stats.edit_rate,
+                "health": stats.health,
+            }
+
+    examples = _example_context(session, candidate.example_case_ids)
+    output = OpsAnalystAgent(generate=generate).propose(
+        rule_id=candidate.rule_id,
+        action_type=candidate.action_type,
+        case_count=candidate.case_count,
+        examples=examples,
+        feedback=feedback,
+    )
+
+    previous = session.scalar(
+        select(Skill)
+        .where(Skill.name == output.name)
+        .order_by(Skill.version.desc())
+    )
+    name = output.name
     if pattern_match is not None:
         name = pattern_match.name
         previous = session.scalar(
@@ -238,16 +267,59 @@ def match_skills_for_case(
     session: Session,
     view: CaseView,
 ) -> list[Skill]:
-    """Increment hit counts for approved skills matching this case."""
+    """Match approved skills once per case and link the matching proposal."""
     skills = list(
         session.scalars(
-            select(Skill).where(
+            select(Skill)
+            .where(
                 Skill.status == "APPROVED",
                 Skill.source_rule_id == view.exception.rule_id,
             )
+            .order_by(Skill.id.asc())
         )
     )
     for skill in skills:
+        existing = session.scalar(
+            select(SkillMatch).where(
+                SkillMatch.skill_id == skill.id,
+                SkillMatch.case_id == view.case.id,
+            )
+        )
+        if existing is not None:
+            continue
+
+        proposal = None
+        if skill.action_type:
+            proposal = session.scalar(
+                select(Proposal)
+                .where(
+                    Proposal.case_id == view.case.id,
+                    Proposal.action_type == skill.action_type,
+                )
+                .order_by(Proposal.id.desc())
+            )
+        approval = None
+        if proposal is not None:
+            approval = session.scalar(
+                select(Approval).where(
+                    Approval.proposal_id == proposal.id
+                )
+            )
+        outcome = "PENDING"
+        decided_at = None
+        if proposal is not None and approval is not None:
+            outcome, decided_at = outcome_for_approval(proposal, approval)
+
+        match = SkillMatch(
+            skill_id=skill.id,
+            case_id=view.case.id,
+            proposal_id=proposal.id if proposal is not None else None,
+            action_type=skill.action_type or "",
+            outcome=outcome,
+            decided_at=decided_at,
+        )
+        session.add(match)
+        session.flush()
         skill.hit_count += 1
         record_event(
             session,
@@ -255,8 +327,11 @@ def match_skills_for_case(
             case_id=view.case.id,
             payload={
                 "skill_id": skill.id,
+                "match_id": match.id,
                 "name": skill.name,
                 "version": skill.version,
+                "proposal_id": match.proposal_id,
+                "outcome": outcome,
             },
         )
     session.flush()

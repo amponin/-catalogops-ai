@@ -22,6 +22,10 @@ def test_empty_metrics_are_safe(session):
     assert metrics["median_time_to_close_hours"] is None
     assert metrics["edit_rate"] == 0.0
     assert metrics["fallback_rate"] == 0.0
+    assert metrics["skill_outcomes"] == {}
+    assert metrics["skill_pending"] == 0
+    assert metrics["skill_approval_rate"] is None
+    assert metrics["skill_edit_rate"] is None
 
 
 def test_metrics_track_cases_approvals_and_fallbacks(session, operator):

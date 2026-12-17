@@ -88,6 +88,36 @@ def render(_user: User) -> None:
         else:
             st.info("No exceptions yet.")
 
+        st.markdown("#### Skill feedback")
+        skill_columns = st.columns(3)
+        with skill_columns[0]:
+            st.metric(
+                "Skill approval rate",
+                (
+                    f"{metrics['skill_approval_rate']:.0%}"
+                    if metrics["skill_approval_rate"] is not None
+                    else "n/a"
+                ),
+            )
+        with skill_columns[1]:
+            st.metric(
+                "Skill edit rate",
+                (
+                    f"{metrics['skill_edit_rate']:.0%}"
+                    if metrics["skill_edit_rate"] is not None
+                    else "n/a"
+                ),
+            )
+        with skill_columns[2]:
+            st.metric("Pending skill matches", metrics["skill_pending"])
+        outcomes = metrics["skill_outcomes"]
+        st.caption(
+            f"Accepted {outcomes.get('ACCEPTED', 0)} · "
+            f"Edited {outcomes.get('EDITED', 0)} · "
+            f"Rejected {outcomes.get('REJECTED', 0)} · "
+            f"Pending {outcomes.get('PENDING', 0)}"
+        )
+
         st.markdown("#### Agent observability")
         observability = st.columns(4)
         with observability[0]:
