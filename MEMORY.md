@@ -15,7 +15,7 @@ Done: DB models/session/audit; source registry; catalog + invoice ingestion; det
 Tests: 87 passed. AppTest smoke passed: login → Overview renders and quick-loads demo catalog/invoices/knowledge (including idempotent reload) → navigates to Case inbox; Skills, Metrics, Supplier drafts and Knowledge render. Deterministic agent eval still 30/30. No schema changes.
 
 2. Next step (overwrite, must be concrete)
-Andrew reviews/tests S15 (Overview landing, demo shortcuts, navigation, docs, CI workflow). If no issues, push as S15. Remaining production gaps: source replacement/versioning, OIDC/SSO, multi-tenancy, live Postgres integration test, live LLM eval.
+S15 is pushed to origin (`2ff86f6`). Next: choose the next production slice from source replacement/versioning, OIDC/SSO, multi-tenancy, live Postgres integration test, or live LLM eval.
 
 3. Files touched last session (overwrite)
 DECISIONS.md, SPEC.md, README.md, DEMO.md, DEPLOY.md, MEMORY.md
@@ -27,7 +27,7 @@ tests/test_overview.py (new)
 
 4. Open problems / blockers (overwrite)
 No code blockers; all 87 tests pass.
-S15 complete locally; not yet pushed.
+S15 pushed to origin (`2ff86f6`).
 Live LLM eval (`--live`) has not been run against a real provider; deterministic eval and fake-generator schema tests pass.
 No live Postgres server available; Postgres path is verified via Alembic offline DDL compilation and URL normalization.
 Existing SQLite DBs created by create_all need `alembic stamp head` before future Alembic migrations; new tables are created by init_db/create_all.
@@ -98,6 +98,7 @@ CI runs `pytest -q` and deterministic `scripts/run_agent_eval.py` only; never `-
 2026-12-17 | S14 | complete | 85 passed
 2026-12-17 | S14 | pushed | 85 passed
 2026-12-17 | S15 | complete | 87 passed
+2026-12-17 | S15 | pushed | 87 passed
 
 7. Permanent facts
 Stack: Python 3.11, Pandas, Streamlit, SQLAlchemy 2.0, Alembic, Pydantic v2, Pytest. SQLite demo DB; optional Postgres via DATABASE_URL.
